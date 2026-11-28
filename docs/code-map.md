@@ -16,7 +16,7 @@ Plain language works too: "draw a code map", "how does this app fit together", "
 ## What runs the first time
 
 1. **Scan** (`scan.mjs`): finds repos, files, imports, routes, HTTP calls, external packages and hosts.
-2. **Split into blocks**: Claude writes `codemap/architecture.json` with 3–9 main blocks, sub-blocks, external services, flows and the tour.
+2. **Split into blocks**: Claude writes `codemap/architecture.json` with 3–9 main blocks, sub-blocks, external services, the tour, and **one guided flow per entry point** — every write action a user can take, every scheduled job, every incoming webhook / callback, and the main read path behind each screen (about 5–10 flows for a small app, 20–30 for a large one).
 3. **Build** (`build.mjs`): checks coverage (< 10% of files unassigned), warns about technical wording and oversized blocks.
 4. **Describe** (`describe.mjs`): generates a worksheet per file group; Claude (or several parallel agents when the repo has > 150 files) writes a name and description for every file and route.
 5. **Recent work** (`recent.mjs`): marks cards that just changed, with a note on why.
@@ -46,3 +46,7 @@ This is an automatic check and does not replace a security audit. It often raise
 ## Old maps
 
 A repo with a `floorplan/` folder (the old map) is migrated to `codemap/` automatically on the next run, and the old block in `CLAUDE.local.md` is replaced by the new one.
+
+## Flows stay correct
+
+Every refresh lists the flows whose steps pass through a file or route that was edited, moved or deleted since the last build, and Claude re-reads and fixes those flows (`review_flows` in the refresh's NEXT list). New entry points (a new write action, job or webhook) get a new flow. Anything not covered by a flow can be asked in the Ask bar, or saved as a flow with **Flows → Request a new flow**.

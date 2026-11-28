@@ -117,6 +117,7 @@
             "assign_new_files": "assign_new_files",
             "describe": "describe",
             "review_structure": "review_structure",
+            "review_flows": "review_structure",
             "recent_work": "recent_work"
           }
         }

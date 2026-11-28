@@ -174,11 +174,45 @@ if (fs.existsSync(descDir)) {
   }
 }
 
+// ---------- 4b. flows whose code changed ----------
+// A flow's narration can go stale silently: the build only drops steps whose file was deleted, it can't tell
+// that the logic inside a step changed. Flag every flow (architecture.json + custom-flows.json) that passes
+// through an edited, moved or deleted file or route, so the agent re-reads it.
+const editedSet = new Set(edited), deletedSet = new Set(deleted), goneRouteSet = new Set(goneRoutes);
+function stepFile(node) {
+  if (typeof node !== 'string') return null;
+  const rk = node.match(/^([A-Z]+)\s+(\/\S*)$/);
+  if (rk) return { route: node, file: (newRouteKeys.get(node) || {}).file || (oldRouteKeys.get(node) || {}).f || null };
+  if (now.has(node) || before.has(node)) return { file: node };
+  return null;
+}
+const staleFlows = [];
+function checkFlows(list, source) {
+  for (const fl of Array.isArray(list) ? list : []) {
+    const why = new Set();
+    for (const st of Array.isArray(fl?.steps) ? fl.steps : []) {
+      const f = stepFile(st?.node);
+      if (!f) continue;
+      if (f.route && goneRouteSet.has(f.route)) why.add(`${f.route} ${routeMoves.has(f.route) ? 'moved' : 'removed'}`);
+      if (f.file && deletedSet.has(f.file)) why.add(`${f.file} deleted`);
+      else if (f.file && renames.has(f.file)) why.add(`${f.file} moved to ${renames.get(f.file)}`);
+      else if (f.file && editedSet.has(f.file)) why.add(`${f.file} edited`);
+    }
+    if (why.size) staleFlows.push({ id: fl.id, title: fl.title, source, changed: [...why] });
+  }
+}
+checkFlows(arch.flows, 'architecture.json');
+try {
+  const cf = path.join(outDir, 'custom-flows.json');
+  if (fs.existsSync(cf)) checkFlows(readJsonFile(cf).flows, 'custom-flows.json');
+} catch { /* the build reports an invalid custom-flows.json */ }
+
 // what changed since the last build, for recent.mjs (marking recent work on the map)
 fs.writeFileSync(path.join(outDir, '.cache', 'changes.json'), JSON.stringify({
   since: old.meta.generatedAt, at: new Date().toISOString(),
   files: { new: created, edited: edited.filter((p) => !created.includes(p)), moved: [...renames].map(([a, b]) => ({ from: a, to: b })), deleted },
   routes: { new: [...newRoutes], removed: goneRoutes.filter((k) => !routeMoves.has(k)), moved: [...routeMoves].map(([a, b]) => ({ from: a, to: b })) },
+  flowsToReview: staleFlows,
 }, null, 2));
 
 // ---------- 5. rebuild (no tokens) ----------
@@ -194,6 +228,8 @@ L.push(`Code Map refresh — last map ${since.toLocaleString()}`);
 L.push(`  files   +${created.length} new · −${deleted.length} deleted · ${renames.size} moved/renamed (descriptions carried over) · ${edited.length} edited, ${digestChanged.length} with changed exports/routes`);
 L.push(`  routes  +${newRoutes.size} new · −${goneRoutes.length - routeMoves.size} removed · ${routeMoves.size} re-pathed (descriptions carried over)`);
 L.push(`  descriptions: ${carried + routeCarried} carried over, ${pruned + routePruned} removed, ${flagged} flagged for review`);
+L.push(`  flows   ${staleFlows.length} of ${(arch.flows || []).length + (() => { try { return (readJsonFile(path.join(outDir, 'custom-flows.json')).flows || []).length; } catch { return 0; } })()} pass through changed code${staleFlows.length ? ':' : ''}`);
+for (const f of staleFlows.slice(0, 15)) L.push(`    - ${f.id} (${f.source}): ${f.changed.slice(0, 3).join(', ')}${f.changed.length > 3 ? ` +${f.changed.length - 3}` : ''}`);
 if (!before.values().next().value?.h) L.push('  (the previous map predates content fingerprints, so edits since then could not be detected; future refreshes will)');
 for (const p of scanResult?.problems || []) L.push(`  ! ${p.message}`);
 const byDir = new Map();
@@ -212,6 +248,7 @@ const largeChange = created.length + deleted.length > Math.max(20, before.size *
 if (!buildOk) todo.push({ code: 'fix_build', text: 'Fix the build errors above in architecture.json (usually a flow step or annotation pointing at a deleted file), then run build.mjs.', errors: B?.errors || [] });
 if (B ? B.files?.unassigned > 0 : /unassigned, by directory/.test(buildOut)) todo.push({ code: 'assign_new_files', text: 'New files landed outside every node: add globs (or a node) in architecture.json for the directories listed under "unassigned".', directories: B?.unassignedByDirectory || [] });
 if (B?.descriptions ? !B.descriptions.complete : /Run describe/.test(buildOut)) todo.push({ code: 'describe', text: 'Run describe.mjs: it writes worksheets for only the new and flagged items. Fill them in (drop each "review" field once the entry is accurate), then run build.mjs.', ...(B?.descriptions ? { missing: { files: B.descriptions.files.total - B.descriptions.files.described, routes: B.descriptions.routes.total - B.descriptions.routes.described }, review: B.descriptions.review } : {}) });
+if (staleFlows.length) todo.push({ code: 'review_flows', text: `Re-read the code of the ${staleFlows.length} flow(s) listed under "flows" and fix any step or note that no longer matches what the code does (architecture.json, or custom-flows.json for user-requested flows); add a flow for any new entry point (new write action, scheduled job, incoming webhook). Then run build.mjs.`, flows: staleFlows });
 if (largeChange) todo.push({ code: 'review_structure', text: 'This is a large change: re-read the summaries of the modules that gained or lost many files, and check the flows still hold.' });
 todo.push({ code: 'recent_work', text: 'Mark recent work: run recent.mjs, rewrite recent-work.json for what was just worked on (an empty "tasks" list if nothing was), then run build.mjs.' });
 L.push('NEXT');
@@ -230,6 +267,7 @@ else {
       files: { new: created.length, deleted: deleted.length, moved: renames.size, edited: edited.length, digestChanged: digestChanged.length },
       routes: { new: newRoutes.size, removed: goneRoutes.length - routeMoves.size, repathed: routeMoves.size },
       descriptions: { carried: carried + routeCarried, removed: pruned + routePruned, flagged },
+      flowsToReview: staleFlows.length,
       large: largeChange,
       fingerprints: !!before.values().next().value?.h,
     },

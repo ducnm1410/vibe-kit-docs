@@ -57,7 +57,8 @@ It re-scans, compares content fingerprints against the last build, and does the 
 Do only what NEXT asks:
 - add globs for new directories that landed in "unassigned";
 - run describe.mjs (step 6), which now only produces worksheets for the new and flagged items;
-- check module summaries and flows if the change was large.
+- re-read every flow listed under `flows` (code they pass through changed) and fix steps / notes that no longer match; add a flow for any new entry point;
+- check module summaries if the change was large.
 
 A typical refresh after a few hours of work is a handful of worksheet entries. Then mark recent work (step 7), and show it and report (step 8). Always show it, even when nothing changed: the user asked to see their code map.
 
@@ -79,7 +80,7 @@ The codebase root is the argument if one was given, otherwise the current direct
    - globs covering more than 90% of code files;
    - external nodes for the databases and third-party services the code really talks to;
    - edges only for what the scan can't see (queues, cron, webhooks, cross-service calls through env-configured URLs);
-   - 1–3 flows that explain the system's main jobs;
+   - **one flow per entry point** — every write action a user can take, every scheduled job, every incoming webhook or callback, and the main read path behind each screen (see "Flows" in references/choosing-boundaries.md). Typically 5–10 for a small app, 20–30 for a large one; trace large sets with parallel subagents, one per area;
    - a `tour`: 3–8 narrated stops for the "Start here" tour (see below).
 
    Every node needs a `summary`.

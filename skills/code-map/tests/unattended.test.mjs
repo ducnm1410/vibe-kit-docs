@@ -299,7 +299,7 @@ test('a refresh, following workflow.json: run refresh, then only what NEXT asks'
   const r = unattended('refresh.mjs', root);
   assert.equal(r.code, 1, 'in unattended mode a refresh whose build failed exits non-zero');
   assert.equal(r.json.ok, false);
-  assert.deepEqual(r.json.next.map((n) => n.code), ['fix_build', 'assign_new_files', 'describe', 'recent_work']);
+  assert.deepEqual(r.json.next.map((n) => n.code), ['fix_build', 'assign_new_files', 'describe', 'review_flows', 'recent_work']);
   assert.ok(r.json.build && r.json.build.ok === false && r.json.build.errors.some((e) => /admin\.js/.test(e)), JSON.stringify(r.json.build?.errors));
   assert.deepEqual(r.json.next[1].directories, [{ dir: 'scripts', files: 1 }]);
   assert.equal(r.json.changes.files.deleted, 1);
@@ -311,6 +311,7 @@ test('a refresh, following workflow.json: run refresh, then only what NEXT asks'
     'job update_architecture (assign_new_files)',
     'job descriptions (api)',
     'job descriptions (scripts)',
+    'job update_architecture (review_flows)',
     'job recent_work (recent_work)',
   ], log.join('\n'));
   assert.match(calls[0].inputs['What to do (from the refresh\'s NEXT list)'], /Fix the build errors/);

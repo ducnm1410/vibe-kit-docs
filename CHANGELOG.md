@@ -2,6 +2,14 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-11-28
+
+### Changed
+- `code-map` builds **one guided flow per entry point** — every write action, scheduled job, incoming webhook / callback, and the main read path behind each screen — instead of 1–3 flows (about 5–10 for a small app, 20–30 for a large one).
+
+### Added
+- `refresh.mjs` flags every flow (architecture.json and custom-flows.json) whose steps pass through an edited, moved or deleted file or route: reported under `flows`, NEXT item `review_flows`, and `flowsToReview` in `.cache/changes.json` / `--json`. Stale flow narration no longer drifts silently.
+
 ## [0.3.2] - 2026-11-28
 
 ### Changed

@@ -33,7 +33,15 @@ One sentence, about responsibility, in the codebase's own vocabulary. "Syncs pro
 
 ## Flows
 
-Pick the 1–3 things the system exists to do (take an order, sync inventory, run a nightly job). Trace them across the board in 3–7 steps from the user or trigger to the final side effect. Check that consecutive steps are actually connected by an import, HTTP or explicit edge; if not, add the missing edge. The flow should make the system's main path obvious to someone seeing it for the first time.
+**One flow per entry point**, not one per idea. List the entry points from the code — that list is finite, so the set has a clear end and nothing important is missing:
+- every **write action** a user can take (create, edit, pause, delete, approve, publish, pay…) — follow it from the screen to the database / outside service it changes;
+- every **scheduled job** (cron, queue consumer, nightly script) — from the timer to what it writes;
+- every **incoming message** (webhooks, OAuth callbacks, events from another service) — from the sender to the side effect;
+- the **main read path behind each screen** — where its numbers come from.
+
+Each flow is 3–8 steps from the trigger to the final side effect. Check that consecutive steps are actually connected by an import, HTTP or explicit edge; if not, add the missing edge. Typical counts: 5–10 flows for a small app, 20–30 for a large one. Don't go further (one per route, every combination): flows are narration and go stale; anything else is answered on demand by the map's Ask bar.
+
+Flows are re-checked on every refresh: `refresh.mjs` lists each flow whose steps pass through an edited, moved or deleted file or route (`review_flows`), so stale narration is caught instead of drifting silently.
 
 ## Sanity checks before you finish
 
