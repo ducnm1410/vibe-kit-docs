@@ -2,6 +2,11 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.3.1] - 2026-11-28
+
+### Added
+- `diagram`: repo-local skin — marker `profile: repo` reads `.diagram-profile.md` committed in the project (`/vibe-kit:diagram-profile save repo` writes it). Keeps a company or client brand inside its own repo, out of other projects and out of the plugin.
+
 ## [0.3.0] - 2026-11-28
 
 ### Changed

@@ -30,6 +30,7 @@ Draws diagrams as self-contained HTML files (SVG inside) that can be exported to
 
 - The first time it is used in a project, the skill asks you to tune the skin (brand colors, fonts) instead of using the default.
 - Skins are stored at `~/.vibe-kit/diagram/profiles/<name>.md`. A project picks a skin with a `.diagram` file at the repo root containing `profile: <name>`.
+- **A skin that belongs to one repo** (a company or client brand): save it with `/vibe-kit:diagram-profile save repo`. It is written to `.diagram-profile.md` in that repo, and `.diagram` gets `profile: repo`. Commit both; every clone draws in that skin, and the skin never reaches your other projects or the plugin.
 - **Backward compatibility:** it still reads the `.diagram-design` file and old skins in `~/.diagram-design/profiles/` (read-only; saving writes to the new location).
 
 ## Vietnamese

@@ -4,7 +4,7 @@ A Claude Code plugin that gives **every project a full set of docs, and keeps th
 
 One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Last updated: 2026-11-28 · Version 0.3.0 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-11-28 · Version 0.3.1 · [Changelog](CHANGELOG.md)
 
 ## What's in the plugin
 
