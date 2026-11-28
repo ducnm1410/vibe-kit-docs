@@ -26,5 +26,5 @@ Keep a Changelog. One line per entry: `- **[task id]** Description — main file
 
 ## Gate
 
-`node scripts/docs-gate.mjs` runs at: the Claude Code Stop hook (vibe-kit plugin) · git pre-commit (`.githooks/pre-commit`) · CI (`.github/workflows/docs-gate.yml`).
+`node scripts/docs-gate.mjs` runs at: the Claude Code Stop hook (vibe-kit plugin) · git pre-push, checking the whole branch (installed in the shared `.git/hooks` by `node scripts/docs-gate.mjs --install-hook`; every clone runs that once) · CI (`.github/workflows/docs-gate.yml`, if present).
 A change that needs no docs (color tweak, typo fix) ⇒ `DOCS_SKIP="<reason>"`; the reason must be specific.

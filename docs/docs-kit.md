@@ -11,7 +11,7 @@
 | `init` | The repo has no doc set yet | Full doc set for the tier + `.docs-kit.json` + gate |
 | `adopt` | The repo already has docs (≥ 5 files in `docs/` or a CLAUDE.md) | Adds only the missing docs and the gate; maps existing docs (even under other names, e.g. `API_ARCHITECTURE.md`) into `.docs-kit.json` |
 | `check` | Asking whether docs have drifted | Runs the gate; on failure, fixes the exact doc it points to |
-| `install-gate` | Only the gate is needed | Copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath`, CI if `--ci` |
+| `install-gate` | Only the gate is needed | Copies `scripts/docs-gate.mjs`, installs the git hook (pre-push by default) in the shared `.git/hooks`, CI if `--ci` |
 | `tune` | The gate blocks wrongly or misses things | Adjusts `rules` in `.docs-kit.json`, retests with real files |
 
 ## init / adopt: steps
@@ -21,7 +21,7 @@
 3. **Understand the repo:** reads the README, manifests, entry points. For large repos, builds a map with `code-map` to get the list of blocks, routes, tables.
 4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
 5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.
-6. **Install the gate:** git pre-commit always; CI only when the repo already uses GitHub Actions (`--ci` / `--no-ci` override). Stop hook defaults to `block`. None of these are asked — they're listed in the final report with how to change them.
+6. **Install the gate:** git pre-push hook always (whole-branch check, all worktrees); CI only when the repo already uses GitHub Actions (`--ci` / `--no-ci` override). Stop hook defaults to `block`. None of these are asked — they're listed in the final report with how to change them.
 7. **Diagrams**: Mermaid blocks inside the docs (modules in ARCHITECTURE, data flow in SYSTEM_DESIGN, tables in DATA_MODEL). No image files unless you ask; `--no-diagrams` skips them.
 8. **Verify and report:** gate passes, no broken links; lists the remaining `{{…}}` spots you need to fill in. The skill **does not commit by itself**.
 

@@ -26,7 +26,7 @@ Templates: `${CLAUDE_SKILL_DIR}/templates/`. The plugin's automatic hooks live i
 4. **Measure, don't copy:** route counts, table counts, file counts — count with a command, then write.
 5. **Ask once, only about the file plan.** Show the file plan (table) and wait for a yes — unless the user already said "just do it". Do **not** ask about technical settings; apply these defaults and list them in the report with how to change each:
    - Stop hook: `"hooks": { "stop": "block" }` (it only judges files the session edited, so legacy drift never blocks).
-   - Git pre-commit: installed.
+   - Git hook: **pre-push** (`"gitHook": "pre-push"`), checking the whole branch against the default branch — so multi-commit work (TDD) isn't blocked per commit. Installed in the shared `.git/hooks`, so every worktree gets it; any existing hook is kept as `<hook>.local` and still runs. `pre-commit` (stricter) or `off` on request.
    - CI: added only if the repo already has GitHub Actions workflows (`detect.mjs` → `signals.githubActions`); otherwise skipped. `--ci` / `--no-ci` override.
    - Link problems found while writing are fixed, not reported as warnings to the user.
    Never commit or push unless asked.
@@ -93,7 +93,7 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 
 ### 6. Install the gate
 
-`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci]` — copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath` (unless the repo already uses another hook path). Pass `--ci` when the plan includes `.github/workflows/docs-gate.yml` (repo already on GitHub Actions, or the user passed `--ci`), never otherwise. A repo with its own hook manager (husky, lefthook) ⇒ don't overwrite: add `node scripts/docs-gate.mjs --staged` to their pre-commit hook.
+`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci] [--hook pre-push|pre-commit|off]` — copies `scripts/docs-gate.mjs` and installs the git hook through it (`node scripts/docs-gate.mjs --install-hook`): written into the shared `.git/hooks` (all worktrees; silent in a worktree/branch that doesn't have the gate yet), keeping any existing hook as `<hook>.local`. It does **not** use `core.hooksPath`; an old vibe-kit `core.hooksPath=.githooks` install is migrated automatically. A repo whose `core.hooksPath` belongs to another manager (husky, lefthook) ⇒ the installer refuses; add `node scripts/docs-gate.mjs --push-base` to their pre-push hook instead. Pass `--ci` only when the plan includes `.github/workflows/docs-gate.yml`.
 
 The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded; Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
 
@@ -108,7 +108,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links.
 2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
-3. Report: file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, pre-commit on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
+3. Report: file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, git pre-push hook on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 
@@ -121,6 +121,7 @@ Read the failure the user complains about. False block (change needs no docs) �
 ## Pitfalls
 
 - A glob that matches nothing makes a rule silently dead. After writing the config, test every rule with a real file.
-- `core.hooksPath` is local config: fresh clones must run `git config core.hooksPath .githooks` (say so in README / CONTRIBUTING).
+- Git hooks are per clone: each fresh clone runs `node scripts/docs-gate.mjs --install-hook` once (the CONTRIBUTING template says so). CI, when present, catches clones that skipped it.
+- Date lines: the gate reads `YYYY-MM-DD`, `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD`. Point `stamp.pattern` at the repo's own wording (e.g. `"cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})"`); set `stamp.format` to `MM/DD/YYYY` for US-style dates. Never disable the stamp check just because of the format.
 - Parallel Claude sessions in one repo: the Stop hook only judges files that session edited (logged per `session_id`), so sessions don't block each other.
 - `DOCS_SKIP` is a deliberate escape hatch — always with a specific reason.

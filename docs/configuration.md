@@ -1,7 +1,7 @@
 # `.docs-kit.json`: the code ⇒ docs mapping table
 
 > Last updated: 2026-11-28
-> Lives at the root of the project repo. Hooks, git pre-commit and CI all read this file. In a repo without it, every hook stays silent.
+> Lives at the root of the project repo. Hooks, the git hook and CI all read this file. In a repo without it, every hook stays silent.
 
 ## Full example
 
@@ -19,7 +19,8 @@
     { "id": "db", "code": ["supabase/migrations/**"], "docs": ["docs/DATA_MODEL.md", "docs/DATABASE_CHANGES.md"] },
     { "id": "arch", "code": ["src/**"], "ignore": ["src/components/ui/**"], "docs": ["docs/ARCHITECTURE.md"] }
   ],
-  "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "files": ["docs/**"] },
+  "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**"] },
+  "gitHook": "pre-push",
   "checkLinks": true,
   "skipEnv": "DOCS_SKIP",
   "hooks": { "stop": "block" }
@@ -35,7 +36,9 @@
 | `code` | no | `["**/*"]` | Which files count as code. Files that don't match trigger no rule |
 | `docs` | no | `["**/*.md","docs/**"]` | Which files count as docs (never counted as code) |
 | `ignore` | no | tests, specs, `__tests__`, `.md` | Excluded from "code": changing these files does not require docs |
-| `stamp.pattern` | no | — | Regex with **one capture group** for the `YYYY-MM-DD` date. A just-edited doc whose line matches but has a date other than today ⇒ fails |
+| `stamp.pattern` | no | — | Regex with **one capture group** for the date. Accepted dates: `YYYY-MM-DD`, `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD`. A just-edited doc whose line matches but has a date other than today ⇒ fails. Example for `cập nhật 28/11/2026`: `"cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})"` |
+| `stamp.format` | no | `auto` | `auto` (ISO, otherwise day-first) · `DD/MM/YYYY` · `MM/DD/YYYY` (US) · `YYYY-MM-DD` |
+| `gitHook` | no | `pre-push` | Git hook installed by `--install-hook`: `pre-push` checks the whole branch at push time · `pre-commit` checks every commit · `off` |
 | `stamp.files` | no | all docs | Only check the date line in these files |
 | `checkLinks` | no | `true` | Warns (does not block) on broken relative links in just-edited `.md` files |
 | `skipEnv` | no | `DOCS_SKIP` | Name of the environment variable used to skip the gate with a reason |

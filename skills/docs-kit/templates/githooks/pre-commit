@@ -1,6 +1,0 @@
-#!/bin/sh
-# vibe-kit: block the commit when code changed but docs did not follow. Skip with a reason: DOCS_SKIP="<reason>" git commit …
-# Install: git config core.hooksPath .githooks
-command -v node >/dev/null 2>&1 || { echo "docs-gate: node not found — skipping"; exit 0; }
-[ -f scripts/docs-gate.mjs ] || exit 0
-node scripts/docs-gate.mjs --staged

@@ -12,9 +12,13 @@
 | `docs-gate: no .docs-kit.json found` (exit 2) | The repo doesn't use the kit yet | `docs-kit init` / `adopt` |
 | `docs-gate: last-updated line says …` | A doc was edited but the `Last updated` line wasn't | Set that line to today |
 | A commit is blocked when only a color changed | A purely visual change | `DOCS_SKIP="changed button color" git commit …`, or add `ignore` for that area |
-| A teammate's commit isn't blocked | `core.hooksPath` is per-machine config | They run `git config core.hooksPath .githooks` once; CI still catches it |
+| A teammate's push isn't blocked | Git hooks are per clone | They run `node scripts/docs-gate.mjs --install-hook` once; CI still catches it |
 | The code map won't open | Port 4378 is busy, or the machine can't reach 127.0.0.1 | `node codemap/serve.mjs` to see the real port; on a remote machine, run it on your own machine |
 | The Ask box on the map says the CLI is missing | `claude` isn't on PATH | Install the Claude Code CLI, or open with `--claude <path>` |
 | Diagrams lose Vietnamese diacritics | The font lacks the glyphs | Use a fallback font chain that includes Be Vietnam Pro (see [diagram.md](diagram.md#vietnamese)) |
 | `export-diagram` fails | Python 3 or the export library is missing | `/vibe-kit:diagram-doctor` |
 | `.docs-kit.json is invalid — skipping the docs gate` | JSON syntax error (often a missing `\\` in a regex) | Fix the JSON; inside a JSON string, `\d` must be written `\\d` |
+| Every TDD commit is blocked | The repo uses `"gitHook": "pre-commit"` | Switch to `"pre-push"` (default) and rerun `node scripts/docs-gate.mjs --install-hook`: only the whole branch is checked, at push time |
+| No hook runs in a worktree | Old install used `core.hooksPath=.githooks`, which only exists on branches that have it | Rerun `node scripts/docs-gate.mjs --install-hook` — it unsets that and installs into the shared `.git/hooks` |
+| `can't read the date "…"` warning | The date line uses an unusual format | Set `stamp.pattern` to capture the date and `stamp.format` (`DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`) |
+| Installer says `core.hooksPath is ".husky"` | Another hook manager owns git hooks | Add `node scripts/docs-gate.mjs --push-base` to that manager's pre-push hook |

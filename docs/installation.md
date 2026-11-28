@@ -51,13 +51,13 @@ The version is recorded in `.claude-plugin/plugin.json`; per-release changes are
 /plugin marketplace remove vibe-kit
 ```
 
-Uninstalling the plugin does **not** delete files already generated in your repos (docs, `.docs-kit.json`, `scripts/docs-gate.mjs`, `.githooks/`). Those files belong to the repo and keep working without the plugin: the git hook and CI only need Node.
+Uninstalling the plugin does **not** delete files already generated in your repos (docs, `.docs-kit.json`, `scripts/docs-gate.mjs`, the git hook in `.git/hooks` — remove it with `node scripts/docs-gate.mjs --uninstall-hook`). Those files belong to the repo and keep working without the plugin: the git hook and CI only need Node.
 
 ## For teammates
 
 1. Grant read access to the `ducnm1410/vibe-kit` repo on GitHub.
 2. They run the two install commands above.
-3. If the project repo already has `.githooks/`, each person who clones runs `git config core.hooksPath .githooks` once (write this in the project's CONTRIBUTING).
+3. In each project repo they clone, run `node scripts/docs-gate.mjs --install-hook` once (the project's CONTRIBUTING says so).
 
 ## Replacing the old skills
 

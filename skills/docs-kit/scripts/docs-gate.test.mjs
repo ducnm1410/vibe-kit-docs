@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+const spawnSyncNode = (args) => spawnSync('node', args, { encoding: 'utf8', env: { ...process.env, DOCS_SKIP: '' } });
 import { globToRegExp, matchAny, runGate, loadConfig, formatReport } from './docs-gate.mjs';
 
 const GATE = new URL('./docs-gate.mjs', import.meta.url).pathname;
@@ -92,4 +93,76 @@ test('CLI: default mode reads uncommitted files', () => {
   fs.writeFileSync(path.join(root, 'api/new.ts'), 'x');
   const r = JSON.parse((() => { try { return execFileSync('node', [GATE, '--root', root, '--json'], { encoding: 'utf8' }); } catch (e) { return e.stdout; } })());
   assert.equal(r.ok, false);
+});
+
+// ---------- 0.3.0: date formats · git hooks · pre-push ----------
+import { parseStampDate, installHook, uninstallHook } from './docs-gate.mjs';
+
+const G = ['-c', 'user.email=a@b', '-c', 'user.name=a', '-c', 'commit.gpgsign=false'];
+const sh = (cwd, ...args) => execFileSync('git', [...G, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+test('stamp: reads 28/11/2026, 28.11.2026, 2026/11/28; format override for US dates', () => {
+  assert.equal(parseStampDate('28/11/2026'), '2026-11-28');
+  assert.equal(parseStampDate('28.11.2026'), '2026-11-28');
+  assert.equal(parseStampDate('2026/11/28'), '2026-11-28');
+  assert.equal(parseStampDate('01/02/2026'), '2026-02-01');
+  assert.equal(parseStampDate('01/02/2026', 'MM/DD/YYYY'), '2026-01-02');
+  assert.equal(parseStampDate('hôm qua'), null);
+  const root = tmpRepo({ 'docs/API.md': 'cập nhật 28/11/2026\n' });
+  const c = { ...cfg, stamp: { pattern: 'cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})' } };
+  assert.equal(runGate({ root, cfg: c, files: ['docs/API.md'], now: '2026-11-28' }).ok, true);
+  assert.equal(runGate({ root, cfg: c, files: ['docs/API.md'], now: '2026-11-29' }).ok, false);
+});
+
+function gitRepo() {
+  const root = tmpRepo({ '.docs-kit.json': JSON.stringify({ ...cfg, stamp: undefined }), 'README.md': 'x' });
+  sh(root, 'init', '-q', '-b', 'main');
+  fs.mkdirSync(path.join(root, 'scripts'));
+  fs.copyFileSync(GATE, path.join(root, 'scripts/docs-gate.mjs'));
+  sh(root, 'add', '.'); sh(root, 'commit', '-qm', 'init');
+  return root;
+}
+
+test('install-hook: pre-push in the shared .git/hooks, works in every worktree, keeps an existing hook', () => {
+  const root = gitRepo();
+  const hooks = path.join(root, '.git/hooks');
+  fs.writeFileSync(path.join(hooks, 'pre-push'), '#!/bin/sh\necho old-hook\n', { mode: 0o755 });
+  const r = installHook(root, 'pre-push');
+  assert.equal(r.ok, true);
+  assert.match(fs.readFileSync(path.join(hooks, 'pre-push'), 'utf8'), /vibe-kit docs-gate hook/);
+  assert.ok(fs.existsSync(path.join(hooks, 'pre-push.local')));
+  // a worktree shares the same hook
+  const wt = path.join(path.dirname(root), path.basename(root) + '-wt');
+  sh(root, 'worktree', 'add', '-q', wt, '-b', 'feature');
+  assert.equal(sh(wt, 'rev-parse', '--git-common-dir'), path.join(fs.realpathSync(root), '.git'));
+  // reinstall is idempotent; uninstall restores the old hook
+  assert.equal(installHook(root, 'pre-push').ok, true);
+  uninstallHook(root);
+  assert.equal(fs.readFileSync(path.join(hooks, 'pre-push'), 'utf8'), '#!/bin/sh\necho old-hook\n');
+});
+
+test('install-hook: migrates the old core.hooksPath=.githooks install; refuses a foreign hook manager', () => {
+  const root = gitRepo();
+  fs.mkdirSync(path.join(root, '.githooks'));
+  fs.writeFileSync(path.join(root, '.githooks/pre-commit'), '#!/bin/sh\nnode scripts/docs-gate.mjs --staged\n');
+  sh(root, 'config', 'core.hooksPath', '.githooks');
+  const r = installHook(root, 'pre-push');
+  assert.equal(r.ok, true);
+  assert.equal((() => { try { return sh(root, 'config', '--get', 'core.hooksPath'); } catch { return ''; } })(), '');
+  const other = gitRepo();
+  sh(other, 'config', 'core.hooksPath', '.husky');
+  assert.equal(installHook(other, 'pre-push').ok, false);
+});
+
+test('pre-push: judges the whole branch, so a TDD commit series passes once docs land in a later commit', () => {
+  const root = gitRepo();
+  sh(root, 'checkout', '-q', '-b', 'feature');
+  fs.mkdirSync(path.join(root, 'api'));
+  fs.writeFileSync(path.join(root, 'api/a.ts'), 'x'); sh(root, 'add', '.'); sh(root, 'commit', '-qm', 'test+code');
+  const run = () => spawnSyncNode([GATE, '--root', root, '--push-base']);
+  assert.equal(run().status, 1);
+  fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'docs/API.md'), 'x'); fs.writeFileSync(path.join(root, 'CHANGELOG.md'), 'x');
+  sh(root, 'add', '.'); sh(root, 'commit', '-qm', 'docs');
+  assert.equal(run().status, 0);
 });

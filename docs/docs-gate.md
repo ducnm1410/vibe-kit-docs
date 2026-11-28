@@ -18,7 +18,8 @@ The gate does **not** know whether the docs are right or wrong; it only catches 
 
 ```bash
 node scripts/docs-gate.mjs                    # uncommitted changes (modified + staged + new files)
-node scripts/docs-gate.mjs --staged           # only files that were git added (used by pre-commit)
+node scripts/docs-gate.mjs --staged           # only files that were git added (pre-commit hook)
+node scripts/docs-gate.mjs --push-base        # the whole branch vs the default branch (pre-push hook)
 node scripts/docs-gate.mjs --base origin/main # every change on the branch vs main (used by CI)
 node scripts/docs-gate.mjs --files a.ts,b.md  # a given list (to test rules)
 node scripts/docs-gate.mjs --files-from list.txt
@@ -38,9 +39,20 @@ DOCS_SKIP="only changed a button color" git commit -m "style: …"
 
 Use it for changes that really do not affect behavior. The reason is printed to the log, so make it specific. Using `DOCS_SKIP` often is a sign the rules are too broad: run `/vibe-kit:docs-kit tune`.
 
-## Git pre-commit
+## Git hook
 
-`install-gate` copies `.githooks/pre-commit` and runs `git config core.hooksPath .githooks`. This is **per-machine local** config: a new clone has to run it again. If the repo already uses husky / lefthook / another hook path, the installer does not overwrite it; it tells you to add the line `node scripts/docs-gate.mjs --staged` to the existing hook.
+```bash
+node scripts/docs-gate.mjs --install-hook              # pre-push (default, or "gitHook" in .docs-kit.json)
+node scripts/docs-gate.mjs --install-hook pre-commit   # stricter: every commit must carry its docs
+node scripts/docs-gate.mjs --uninstall-hook
+```
+
+- **pre-push (default)** checks the whole branch against the default branch (`--push-base`: merge-base with `origin/HEAD`; on the default branch itself, the commits not yet pushed). Multi-commit work — e.g. TDD, where tests and code land before the docs — is fine as long as the docs are on the branch by the time you push. This matches "docs ship with the PR".
+- **pre-commit** checks each commit (`--staged`). Use it only if every commit must be self-contained.
+- The hook is written into the repo's **shared** `.git/hooks`, so it runs in every worktree. In a worktree or branch that doesn't have `scripts/docs-gate.mjs` + `.docs-kit.json` yet, it does nothing.
+- An existing hook is kept as `pre-push.local` / `pre-commit.local` and runs first. `core.hooksPath` is not used; an old vibe-kit install that set `core.hooksPath=.githooks` is migrated automatically.
+- If another manager owns `core.hooksPath` (husky, lefthook…), the installer refuses and tells you to add `node scripts/docs-gate.mjs --push-base` to that manager's pre-push hook.
+- Hooks are per clone: each new clone runs `--install-hook` once. CI (below) catches clones that didn't.
 
 ## CI
 

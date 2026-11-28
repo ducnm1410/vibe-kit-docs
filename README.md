@@ -4,7 +4,7 @@ A Claude Code plugin that gives **every project a full set of docs, and keeps th
 
 One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Last updated: 2026-11-28 · Version 0.2.2 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-11-28 · Version 0.3.0 · [Changelog](CHANGELOG.md)
 
 ## What's in the plugin
 
@@ -73,7 +73,7 @@ Four layers, from soft to hard:
 
 1. **Rules in CLAUDE.md**: Claude reads them every turn.
 2. **Claude Code hooks** (this plugin): block Claude from ending its turn while the docs have not followed.
-3. **Git pre-commit** (`.githooks/pre-commit`): also stops people who code by hand.
+3. **Git pre-push** (in the shared `.git/hooks`, every worktree): checks the whole branch before it leaves your machine, so multi-commit work isn't blocked commit by commit; also stops people who code by hand.
 4. **CI** (`.github/workflows/docs-gate.yml`): the last net on push / opening a PR — added automatically only when the repo already uses GitHub Actions.
 
 All four read the same `.docs-kit.json` table. The gate only catches **forgotten** doc updates; to catch docs whose **content is wrong**, run `/vibe-kit:docs audit` periodically. Details: [docs/docs-gate.md](docs/docs-gate.md) · [docs/configuration.md](docs/configuration.md) · [docs/hooks.md](docs/hooks.md).

@@ -58,7 +58,7 @@ const existing = ['README.md', 'CLAUDE.md', 'AGENTS.md', 'CHANGELOG.md', 'CONTRI
 const existingDocs = files.filter((f) => /^docs\/.*\.md$/i.test(f));
 
 const plan = ['README.md', 'CLAUDE.md', 'CHANGELOG.md', '.docs-kit.json', 'scripts/docs-gate.mjs'];
-if (tier !== 'small') plan.push('docs/README.md', 'docs/ARCHITECTURE.md', 'docs/DECISIONS.md', 'docs/COMMANDS.md', 'CONTRIBUTING.md', '.claude/rules/docs-process.md', '.githooks/pre-commit');
+if (tier !== 'small') plan.push('docs/README.md', 'docs/ARCHITECTURE.md', 'docs/DECISIONS.md', 'docs/COMMANDS.md', 'CONTRIBUTING.md', '.claude/rules/docs-process.md');
 if (signals.backend) plan.push('docs/API.md');
 if (signals.database) plan.push('docs/DATA_MODEL.md');
 if (signals.deploy || tier !== 'small') plan.push('docs/RUNBOOK.md');

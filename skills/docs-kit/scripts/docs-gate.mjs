@@ -11,6 +11,9 @@
 //   node docs-gate.mjs                 # uncommitted changes (worktree + staged + untracked)
 //   node docs-gate.mjs --staged        # only staged files (pre-commit)
 //   node docs-gate.mjs --base <ref>    # everything since a ref (CI: --base origin/main)
+//   node docs-gate.mjs --push-base     # this branch vs the default branch (the pre-push hook uses this)
+//   node docs-gate.mjs --install-hook [pre-push|pre-commit]   # install the git hook (default: config `gitHook`, else pre-push)
+//   node docs-gate.mjs --uninstall-hook
 //   node docs-gate.mjs --files a,b,c   # an explicit list (the Stop hook uses this)
 //   node docs-gate.mjs --files-from <path>   # one path per line
 //   add --json for JSON output; --root <dir> to point at a repo.
@@ -70,6 +73,22 @@ function git(root, args) {
 }
 function lines(s) { return s ? s.split('\n').map((x) => x.trim()).filter(Boolean) : []; }
 
+// Base for "everything this push adds": merge-base with the remote default branch; on the default branch itself,
+// its upstream. Returns null when nothing sensible is found (then the hook lets the push through).
+export function pushBase(root) {
+  const tryGit = (args) => { try { return git(root, args); } catch { return ''; } };
+  const branch = tryGit(['rev-parse', '--abbrev-ref', 'HEAD']);
+  const def = (tryGit(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'])
+    || ['origin/main', 'origin/master', 'main', 'master'].find((r) => tryGit(['rev-parse', '--verify', '-q', r]))) || '';
+  const defName = def.replace(/^origin\//, '');
+  if (def && branch !== defName) {
+    const mb = tryGit(['merge-base', 'HEAD', def]);
+    if (mb) return mb;
+  }
+  const up = tryGit(['rev-parse', '-q', '--verify', '@{u}']);
+  return up || null;
+}
+
 export function changedFiles(root, mode) {
   if (mode.files) return mode.files;
   if (mode.staged) return lines(git(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMRD']));
@@ -93,6 +112,24 @@ export function loadConfig(root) {
   cfg.code ||= ['**/*'];
   cfg.docs ||= ['**/*.md', 'docs/**'];
   return cfg;
+}
+
+// "Last updated" dates in the formats people actually write. Returns YYYY-MM-DD or null.
+// format: 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'auto' (default: ISO, or day-first for d/m/y).
+export function parseStampDate(raw, format = 'auto') {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const ok = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${p2(m)}-${p2(d)}` : null);
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) return ok(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (m) {
+    const [a, b, y] = [+m[1], +m[2], +m[3]];
+    const monthFirst = format === 'MM/DD/YYYY' || (format === 'auto' && b > 12 && a <= 12);
+    return monthFirst ? ok(y, a, b) : ok(y, b, a);
+  }
+  return null;
 }
 
 function today() {
@@ -141,8 +178,10 @@ export function runGate({ root, cfg, files, now = today() }) {
     const text = fs.readFileSync(abs, 'utf8');
     if (stamp && (!cfg.stamp.files || matchAny(f, cfg.stamp.files))) {
       const m = text.match(stamp);
-      if (m && m[1] && m[1] !== now) {
-        problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
+      if (m && m[1]) {
+        const found = parseStampDate(m[1], cfg.stamp.format || 'auto');
+        if (!found) warnings.push({ kind: 'stamp-format', doc: f, raw: m[1] });
+        else if (found !== now) problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
       }
     }
     if (cfg.checkLinks !== false && /\.mdx?$/i.test(f)) {
@@ -180,8 +219,84 @@ export function formatReport(res) {
       }
     }
   }
-  for (const w of res.warnings) out.push(`  ! ${w.doc}: broken link → ${w.target}`);
+  for (const w of res.warnings) {
+    if (w.kind === 'stamp-format') out.push(`  ! ${w.doc}: can't read the date "${w.raw}" — set stamp.format in .docs-kit.json`);
+    else out.push(`  ! ${w.doc}: broken link → ${w.target}`);
+  }
   return out.join('\n');
+}
+
+// ---------- git hook ----------
+const HOOK_MARK = 'vibe-kit docs-gate hook';
+function hookScript(kind) {
+  const run = kind === 'pre-push' ? 'node scripts/docs-gate.mjs --push-base' : 'node scripts/docs-gate.mjs --staged';
+  const chain = kind === 'pre-push'
+    ? 'input=$(cat)\nif [ -x "$hookdir/pre-push.local" ]; then printf \'%s\\n\' "$input" | "$hookdir/pre-push.local" "$@" || exit $?; fi'
+    : 'if [ -x "$hookdir/pre-commit.local" ]; then "$hookdir/pre-commit.local" "$@" || exit $?; fi';
+  return `#!/bin/sh
+# ${HOOK_MARK} (${kind}) — written by "node scripts/docs-gate.mjs --install-hook"; edits are overwritten.
+# Lives in the shared .git/hooks, so it runs in every worktree; silent where the gate or .docs-kit.json is missing.
+# An existing hook was kept as ${kind}.local and runs first. Skip once with a reason: DOCS_SKIP="<reason>" git ${kind === 'pre-push' ? 'push' : 'commit'} …
+hookdir=$(dirname "$0")
+${chain}
+[ -f scripts/docs-gate.mjs ] && [ -f .docs-kit.json ] || exit 0
+command -v node >/dev/null 2>&1 || { echo "docs-gate: node not found — skipping"; exit 0; }
+exec ${run}
+`;
+}
+
+export function installHook(root, kind) {
+  const tryGit = (args) => { try { return git(root, args); } catch { return ''; } };
+  const notes = [];
+  const common = path.resolve(root, tryGit(['rev-parse', '--git-common-dir']) || '.git');
+  const hooksPath = tryGit(['config', '--get', 'core.hooksPath']);
+  if (hooksPath) {
+    const oldHook = path.join(root, hooksPath, 'pre-commit');
+    const ours = fs.existsSync(oldHook) && /docs-gate/.test(fs.readFileSync(oldHook, 'utf8'));
+    if (hooksPath.replace(/\/$/, '') === '.githooks' && ours) {
+      tryGit(['config', '--unset', 'core.hooksPath']);
+      notes.push('unset core.hooksPath=.githooks (old vibe-kit install; it applied to every worktree but only worked where .githooks existed)');
+      notes.push('.githooks/pre-commit is no longer used — delete it in a commit when convenient');
+    } else {
+      return { ok: false, notes: [`core.hooksPath is "${hooksPath}" (another hook manager). Add "${kind === 'pre-push' ? 'node scripts/docs-gate.mjs --push-base' : 'node scripts/docs-gate.mjs --staged'}" to its ${kind} hook instead.`] };
+    }
+  }
+  const dir = path.join(common, 'hooks');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const k of ['pre-push', 'pre-commit']) {
+    const f = path.join(dir, k);
+    const isOurs = fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(HOOK_MARK);
+    if (k === kind) {
+      if (fs.existsSync(f) && !isOurs) {
+        if (fs.existsSync(f + '.local')) return { ok: false, notes: [`${f} and ${f}.local both exist — merge them by hand, then rerun`] };
+        fs.renameSync(f, f + '.local');
+        notes.push(`kept the existing ${k} hook as ${k}.local (runs first)`);
+      }
+      fs.writeFileSync(f, hookScript(k), { mode: 0o755 });
+      fs.chmodSync(f, 0o755);
+      notes.push(`installed ${k} hook in ${path.relative(root, dir) || dir} (shared by all worktrees)`);
+    } else if (isOurs) {
+      fs.rmSync(f);
+      if (fs.existsSync(f + '.local')) fs.renameSync(f + '.local', f);
+      notes.push(`removed the old ${k} hook`);
+    }
+  }
+  return { ok: true, notes };
+}
+
+export function uninstallHook(root) {
+  const tryGit = (args) => { try { return git(root, args); } catch { return ''; } };
+  const dir = path.join(path.resolve(root, tryGit(['rev-parse', '--git-common-dir']) || '.git'), 'hooks');
+  const notes = [];
+  for (const k of ['pre-push', 'pre-commit']) {
+    const f = path.join(dir, k);
+    if (fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(HOOK_MARK)) {
+      fs.rmSync(f);
+      if (fs.existsSync(f + '.local')) fs.renameSync(f + '.local', f);
+      notes.push(`removed ${k} hook`);
+    }
+  }
+  return { ok: true, notes: notes.length ? notes : ['no docs-gate hook installed'] };
 }
 
 // ---------- CLI ----------
@@ -192,6 +307,9 @@ function parseArgs(argv) {
     if (k === '--json') a.json = true;
     else if (k === '--staged') a.staged = true;
     else if (k === '--base') a.base = argv[++i];
+    else if (k === '--push-base') a.pushBase = true;
+    else if (k === '--install-hook') { a.installHook = true; if (argv[i + 1] && !argv[i + 1].startsWith('--')) a.hookKind = argv[++i]; }
+    else if (k === '--uninstall-hook') a.uninstallHook = true;
     else if (k === '--root') a.root = argv[++i];
     else if (k === '--files') a.files = argv[++i].split(',').filter(Boolean);
     else if (k === '--files-from') a.filesFrom = argv[++i];
@@ -207,7 +325,20 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const root = args.root ? path.resolve(args.root) : findRoot(process.cwd());
   if (!root) { console.error('docs-gate: not a git repository'); process.exit(2); }
+  if (args.uninstallHook) {
+    const r = uninstallHook(root);
+    for (const n of r.notes) console.log('docs-gate: ' + n);
+    process.exit(0);
+  }
   const cfg = loadConfig(root);
+  if (args.installHook) {
+    const kind = args.hookKind || cfg?.gitHook || 'pre-push';
+    if (kind === 'off') { console.log('docs-gate: gitHook is "off" in .docs-kit.json — no hook installed'); process.exit(0); }
+    if (!['pre-push', 'pre-commit'].includes(kind)) { console.error(`docs-gate: unknown hook "${kind}" (pre-push | pre-commit | off)`); process.exit(2); }
+    const r = installHook(root, kind);
+    for (const n of r.notes) console.log('docs-gate: ' + n);
+    process.exit(r.ok ? 0 : 1);
+  }
   if (!cfg) { console.error(`docs-gate: no ${CONFIG_FILE} in ${root} — run /vibe-kit:docs-kit init`); process.exit(2); }
   const skipVar = cfg.skipEnv || 'DOCS_SKIP';
   if (process.env[skipVar]) {
@@ -221,6 +352,11 @@ async function main() {
     const real = (p) => { try { return fs.realpathSync(p); } catch { try { return path.join(fs.realpathSync(path.dirname(p)), path.basename(p)); } catch { return p; } } };
     const rroot = real(root);
     files = [...new Set(files.map((f) => (path.isAbsolute(f) ? path.relative(rroot, real(f)) : f)).filter((f) => f && !f.startsWith('..')))];
+  }
+  if (args.pushBase) {
+    const base = pushBase(root);
+    if (!base) { console.log('docs-gate: no base branch found — skipping'); process.exit(0); }
+    args.base = base;
   }
   files ||= changedFiles(root, args);
   const res = runGate({ root, cfg, files });

@@ -14,8 +14,9 @@
     { "id": "scripts", "code": ["{{scripts/**}}", "package.json"], "docs": ["docs/COMMANDS.md"], "why": "commands added / changed" },
     { "id": "arch", "code": ["{{src/**}}"], "docs": ["docs/ARCHITECTURE.md", "docs/SYSTEM_DESIGN.md"], "why": "blocks / boundaries / flows changed", "ignore": ["{{src/components/ui/**}}"] }
   ],
-  "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "files": ["docs/**", "CONTRIBUTING.md", "SECURITY.md"] },
+  "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**", "CONTRIBUTING.md", "SECURITY.md"] },
   "checkLinks": true,
   "skipEnv": "DOCS_SKIP",
+  "gitHook": "pre-push",
   "hooks": { "stop": "block" }
 }

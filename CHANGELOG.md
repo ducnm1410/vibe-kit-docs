@@ -2,6 +2,19 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-11-28
+
+### Changed
+- **Git hook is now pre-push by default** and checks the whole branch against the default branch (`docs-gate.mjs --push-base`), so multi-commit work such as TDD is not blocked commit by commit. `"gitHook": "pre-commit"` restores the per-commit check; `"off"` disables it.
+- **Hook lives in the shared `.git/hooks`** (installed by `node scripts/docs-gate.mjs --install-hook`), so it runs in every worktree and stays silent where the gate isn't present yet. `core.hooksPath` is no longer used; old `core.hooksPath=.githooks` installs are migrated automatically. Existing hooks are kept as `<hook>.local` and run first.
+- **Date lines in more formats:** `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD` besides `YYYY-MM-DD`; new `stamp.format` for US-style dates. An unreadable date is a warning, not a silent pass.
+
+### Added
+- `docs-gate.mjs --install-hook [pre-push|pre-commit]`, `--uninstall-hook`, `--push-base`.
+
+### Removed
+- `templates/githooks/pre-commit` and the `core.hooksPath` setup.
+
 ## [0.2.2] - 2026-11-28
 
 ### Changed

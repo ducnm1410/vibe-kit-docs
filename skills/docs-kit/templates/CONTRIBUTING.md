@@ -5,7 +5,7 @@
 ## Workflow
 
 1. Branch from `{{main}}`: `{{feat|fix|docs}}/<short-description>`.
-2. Code + **docs in the same commit** (mapping table in `.docs-kit.json`; the `node scripts/docs-gate.mjs` gate blocks if docs are missing).
+2. Code + **docs on the same branch** — every PR / push must include the docs its code needs (mapping table in `.docs-kit.json`; the pre-push gate blocks if they are missing). Intermediate commits may land without docs.
 3. Run the gate: `{{lint}}` · `{{test}}` · `node scripts/docs-gate.mjs`.
 4. Commit following [Conventional Commits](https://www.conventionalcommits.org/): `feat(scope): …`, `fix(scope): …`, `docs: …`.
 5. Open a PR describing: why · what changed · how it was verified (paste command output).
@@ -22,4 +22,10 @@
 
 ## Skipping the docs gate
 
-Only when the change truly does not affect behavior (color tweak, typo fix): `DOCS_SKIP="<reason>" git commit …`. The reason must be readable in the log.
+Only when the change truly does not affect behavior (color tweak, typo fix): `DOCS_SKIP="<reason>" git push …`. The reason must be readable in the log.
+
+## Git hook (once per clone)
+
+```bash
+node scripts/docs-gate.mjs --install-hook   # pre-push docs check, shared by all worktrees of this clone
+```
