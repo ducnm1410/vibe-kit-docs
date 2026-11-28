@@ -1,59 +1,59 @@
-# Kiến trúc tổng thể
+# Architecture
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Cấu trúc CODE: khối, ranh giới, phụ thuộc, phân quyền. Hệ thống lúc chạy (hạ tầng, job) ở [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
+> Last updated: {{YYYY-MM-DD}}
+> CODE structure: blocks, boundaries, dependencies, permissions. The running system (infrastructure, jobs) is in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
 
-## 1. Bài toán
+## 1. Problem
 
-{{Dự án giải quyết việc gì, cho ai; trước khi có nó người dùng làm thế nào.}}
+{{What the project solves, for whom; how users coped before it existed.}}
 
-## 2. Nguyên tắc kiến trúc
+## 2. Architecture principles
 
-{{3–5 nguyên tắc quyết định mọi lựa chọn bên dưới. Ví dụ: "đọc từ kho, ghi qua API nền tảng", "mọi luật dùng chung client+server nằm ở shared/".}}
+{{3–5 principles that drive every choice below. Examples: "read from the warehouse, write through the platform API", "every rule shared by client+server lives in shared/".}}
 
-1. **{{Nguyên tắc}}** — {{vì sao}}
+1. **{{Principle}}** — {{why}}
 
-## 3. Sơ đồ khối
+## 3. Block diagram
 
-{{Sơ đồ: docs/diagrams/architecture.svg (vẽ bằng /vibe-kit:diagram) hoặc Mermaid.}}
+{{Diagram: docs/diagrams/architecture.svg (drawn with /vibe-kit:diagram) or Mermaid.}}
 
 ```mermaid
 flowchart LR
-  UI[{{Giao diện}}] --> API[{{Máy chủ}}]
-  API --> DB[({{Cơ sở dữ liệu}})]
-  API --> EXT[{{Dịch vụ ngoài}}]
+  UI[{{UI}}] --> API[{{Server}}]
+  API --> DB[({{Database}})]
+  API --> EXT[{{External service}}]
 ```
 
-## 4. Các khối
+## 4. Blocks
 
-| Khối | Thư mục | Trách nhiệm | Được phép phụ thuộc |
+| Block | Directory | Responsibility | Allowed to depend on |
 |---|---|---|---|
-| {{Giao diện}} | `{{src/}}` | {{…}} | {{shared/}} |
-| {{Máy chủ}} | `{{api/}}` | {{…}} | {{shared/, lib/}} |
-| {{Dùng chung}} | `{{shared/}}` | {{…}} | không gì |
+| {{UI}} | `{{src/}}` | {{…}} | {{shared/}} |
+| {{Server}} | `{{api/}}` | {{…}} | {{shared/, lib/}} |
+| {{Shared}} | `{{shared/}}` | {{…}} | nothing |
 
-### Ranh giới bắt buộc
+### Mandatory boundaries
 
-- {{Ví dụ: client không import code server; guard: test X}}
+- {{Example: the client does not import server code; guard: test X}}
 
-## 5. Phân quyền
+## 5. Permissions
 
-| Lớp | Kiểm ở đâu | Quy tắc |
+| Layer | Checked where | Rule |
 |---|---|---|
-| Đăng nhập | `{{file}}` | {{…}} |
-| Quyền theo đối tượng (project / tổ chức) | `{{file}}` | {{…}} |
-| Quyền tính năng | `{{file}}` | {{…}} |
+| Sign-in | `{{file}}` | {{…}} |
+| Per-object access (project / organization) | `{{file}}` | {{…}} |
+| Feature access | `{{file}}` | {{…}} |
 
-## 6. Luồng chính
+## 6. Main flows
 
-{{Mỗi luồng 3–7 bước, từ hành động người dùng tới tác dụng cuối. Luồng chi tiết → docs/diagrams/.}}
+{{Each flow 3–7 steps, from the user action to the final effect. Detailed flows → docs/diagrams/.}}
 
-### 6.1 {{Tên luồng}}
+### 6.1 {{Flow name}}
 
 1. {{…}}
 
-## 7. Màn hình / điểm vào
+## 7. Screens / entry points
 
-| Màn / điểm vào | File | Dùng khối nào |
+| Screen / entry point | File | Which blocks it uses |
 |---|---|---|
 | {{…}} | `{{…}}` | {{…}} |

@@ -1,10 +1,10 @@
 # Changelog
 
-Mọi thay đổi nhìn thấy được của dự án ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
-Loại: `Added` · `Changed` · `Deprecated` · `Removed` · `Fixed` · `Security` · `Migration` (đổi cấu trúc DB — luôn kèm tên file).
-Mỗi mục một dòng: `- **[mã việc]** Mô tả thay đổi — file/khối chính. (commit)`
+Every user-visible change to the project is recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Types: `Added` · `Changed` · `Deprecated` · `Removed` · `Fixed` · `Security` · `Migration` (DB structure change — always include the file name).
+One line per entry: `- **[task id]** Description of the change — main file/block. (commit)`
 
 ## [Unreleased]
 
 ### Added
-- Bộ tài liệu khởi tạo bằng vibe-kit (`docs/`, `CLAUDE.md`, cổng `scripts/docs-gate.mjs`).
+- Initial documentation set created with vibe-kit (`docs/`, `CLAUDE.md`, the `scripts/docs-gate.mjs` gate).

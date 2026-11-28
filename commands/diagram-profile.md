@@ -1,6 +1,6 @@
 ---
-description: Quản lý skin (profile) của sơ đồ: list · save · load · use
-argument-hint: "[list|save <tên>|load <tên>|use <tên>]"
+description: Manage diagram skins (profiles): list · save · load · use
+argument-hint: "[list|save <name>|load <name>|use <name>]"
 ---
 
-Dùng skill `vibe-kit:diagram`. Đọc và làm đúng theo `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/profiles.md` với tham số: $ARGUMENTS
+Use the `vibe-kit:diagram` skill. Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/profiles.md` with these arguments: $ARGUMENTS

@@ -1,9 +1,9 @@
-# Lệnh
+# Commands
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Mọi script / lệnh `{{npm run}}`. Cột **Ghi?** cho biết lệnh có ghi dữ liệu thật (DB, tài khoản bên ngoài) không — đọc kỹ trước khi chạy lệnh ghi.
+> Last updated: {{YYYY-MM-DD}}
+> Every script / `{{npm run}}` command. The **Writes?** column says whether the command writes real data (DB, external accounts) — read carefully before running a write command.
 
-| Lệnh | Làm gì | Ghi? | Cờ quan trọng |
+| Command | What it does | Writes? | Key flags |
 |---|---|---|---|
-| `{{npm run dev}}` | {{…}} | không | |
-| `node scripts/docs-gate.mjs` | Kiểm docs đi cùng code | không | `--staged` · `--base <ref>` |
+| `{{npm run dev}}` | {{…}} | no | |
+| `node scripts/docs-gate.mjs` | Checks docs ship with code | no | `--staged` · `--base <ref>` |

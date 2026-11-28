@@ -1,13 +1,17 @@
 {
   "name": "vibe-kit",
-  "owner": { "name": "ducnm1410" },
-  "metadata": { "description": "Plugin cá nhân của ducnm1410" },
+  "owner": {
+    "name": "ducnm1410"
+  },
+  "metadata": {
+    "description": "ducnm1410's personal Claude Code plugins"
+  },
   "plugins": [
     {
       "name": "vibe-kit",
       "source": "./",
-      "description": "Khởi tạo và giữ docs đi cùng code: docs-kit · docs · code-map · diagram + hook tự chạy.",
-      "version": "0.1.0"
+      "description": "Bootstrap docs and keep them in step with code: docs-kit · docs · code-map · diagram + automatic hooks.",
+      "version": "0.2.0"
     }
   ]
 }

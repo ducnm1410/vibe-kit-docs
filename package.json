@@ -1,7 +1,7 @@
 {
   "name": "vibe-kit",
   "private": true,
-  "description": "Claude Code plugin vibe-kit. Không có dependency: file này chỉ để chạy test.",
+  "description": "Claude Code plugin vibe-kit. No dependencies: this file only runs the tests.",
   "engines": {
     "node": ">=18"
   },

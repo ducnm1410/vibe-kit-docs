@@ -1,6 +1,6 @@
 ---
-description: Kiểm tra cài đặt và skin của skill diagram
+description: Check the diagram skill's setup and skin
 argument-hint: ""
 ---
 
-Dùng skill `vibe-kit:diagram`. Đọc và làm đúng theo `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/doctor.md` với tham số: $ARGUMENTS
+Use the `vibe-kit:diagram` skill. Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/doctor.md` with these arguments: $ARGUMENTS

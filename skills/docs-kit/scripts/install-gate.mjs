@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Cài cổng docs vào một repo: scripts/docs-gate.mjs · .githooks/pre-commit (+ core.hooksPath) · CI (tuỳ chọn).
-// Không ghi đè file đã có trừ khi --force. Không đụng .docs-kit.json (Claude viết theo repo thật).
+// Install the docs gate into a repo: scripts/docs-gate.mjs · .githooks/pre-commit (+ core.hooksPath) · CI (optional).
+// Never overwrites existing files unless --force. Does not touch .docs-kit.json (written per repo by Claude).
 // node install-gate.mjs <root> [--ci] [--no-git-hook] [--force] [--dry-run]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,8 +23,8 @@ for (const p of plan) {
   const dest = path.join(root, p.to);
   const exists = fs.existsSync(dest);
   const same = exists && fs.readFileSync(dest, 'utf8') === fs.readFileSync(p.from, 'utf8');
-  if (same) { done.push(`= ${p.to} (đã đúng bản mới)`); continue; }
-  if (exists && !opt('--force')) { done.push(`! ${p.to} đã có và khác — giữ nguyên (thêm --force để thay)`); continue; }
+  if (same) { done.push(`= ${p.to} (already up to date)`); continue; }
+  if (exists && !opt('--force')) { done.push(`! ${p.to} exists and differs — kept (use --force to replace)`); continue; }
   if (!opt('--dry-run')) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(p.from, dest);
@@ -35,15 +35,15 @@ for (const p of plan) {
 
 if (!opt('--no-git-hook')) {
   let current = '';
-  try { current = execFileSync('git', ['-C', root, 'config', '--get', 'core.hooksPath'], { encoding: 'utf8' }).trim(); } catch { /* chưa đặt */ }
+  try { current = execFileSync('git', ['-C', root, 'config', '--get', 'core.hooksPath'], { encoding: 'utf8' }).trim(); } catch { /* not set */ }
   if (!current) {
     if (!opt('--dry-run')) execFileSync('git', ['-C', root, 'config', 'core.hooksPath', '.githooks']);
-    done.push('+ git config core.hooksPath .githooks (chỉ máy này; người khác chạy lại lệnh này hoặc: git config core.hooksPath .githooks)');
+    done.push('+ git config core.hooksPath .githooks (this clone only; teammates run: git config core.hooksPath .githooks)');
   } else if (current !== '.githooks') {
-    done.push(`! core.hooksPath đang là "${current}" — không đổi. Gọi "node scripts/docs-gate.mjs --staged" từ hook đó.`);
-  } else done.push('= core.hooksPath đã là .githooks');
+    done.push(`! core.hooksPath is "${current}" — left as is. Call "node scripts/docs-gate.mjs --staged" from that hook.`);
+  } else done.push('= core.hooksPath is already .githooks');
 }
 
-if (!fs.existsSync(path.join(root, '.docs-kit.json'))) done.push('! chưa có .docs-kit.json — cổng sẽ báo "chưa có config" cho tới khi tạo');
-console.log((opt('--dry-run') ? '[chạy khô] ' : '') + `Cài cổng docs vào ${root}`);
+if (!fs.existsSync(path.join(root, '.docs-kit.json'))) done.push('! no .docs-kit.json yet — the gate reports "no config" until it exists');
+console.log((opt('--dry-run') ? '[dry run] ' : '') + `Installing the docs gate into ${root}`);
 for (const d of done) console.log('  ' + d);

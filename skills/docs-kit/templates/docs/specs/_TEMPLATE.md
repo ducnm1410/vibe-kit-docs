@@ -1,32 +1,32 @@
-# {{Tên việc}} — thiết kế
+# {{Task name}} — design
 
-> Mã: {{X-n}} · Ngày: {{YYYY-MM-DD}} · Trạng thái: nháp / đã duyệt / đang làm / xong
-> Thực tế lệch spec ⇒ sửa file này TRƯỚC rồi mới code.
+> ID: {{X-n}} · Date: {{YYYY-MM-DD}} · Status: draft / approved / in progress / done
+> If reality drifts from the spec ⇒ fix this file FIRST, then code.
 
-## 1. Vấn đề
+## 1. Problem
 
-{{Đang đau ở đâu, ai bị ảnh hưởng, số liệu.}}
+{{Where it hurts, who is affected, numbers.}}
 
-## 2. Mục tiêu / Không làm
+## 2. Goals / Non-goals
 
-- Làm: {{…}}
-- Không làm: {{…}}
+- Do: {{…}}
+- Don't: {{…}}
 
-## 3. Thiết kế
+## 3. Design
 
-{{Luồng, dữ liệu, API, màn hình. Sơ đồ nếu cần.}}
+{{Flow, data, API, screens. Diagram if needed.}}
 
-## 4. Thay đổi dữ liệu
+## 4. Data changes
 
-{{Bảng / cột mới, migration nào.}}
+{{New tables / columns, which migration.}}
 
-## 5. Rủi ro và cách chặn
+## 5. Risks and mitigations
 
-| Rủi ro | Chặn bằng |
+| Risk | Mitigation |
 |---|---|
 
-## 6. Các bước và nghiệm thu
+## 6. Steps and acceptance
 
-| Bước | Làm gì | Nghiệm thu (lệnh + kết quả mong đợi) |
+| Step | What to do | Acceptance (command + expected result) |
 |---|---|---|
 | 1 | {{…}} | `{{…}}` |

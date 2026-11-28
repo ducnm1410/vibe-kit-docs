@@ -1,114 +1,114 @@
 # vibe-kit
 
-Plugin Claude Code giúp **mọi dự án có đủ docs, và docs không bị bỏ lại khi code tiếp**.
+A Claude Code plugin that gives **every project a full set of docs, and keeps the docs from being left behind as the code moves on**.
 
-Một lệnh để dựng cả bộ tài liệu cho repo (README, CLAUDE.md, kiến trúc, thiết kế hệ thống, API, dữ liệu, vận hành…). Sau đó có hook tự chạy: Claude sửa code mà quên sửa docs thì không được kết thúc lượt. Kèm bản đồ code tương tác và bộ vẽ sơ đồ tĩnh cho tài liệu.
+One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Cập nhật lần cuối: 2026-11-28 · Phiên bản 0.1.0 · [Lịch sử thay đổi](CHANGELOG.md)
+> Last updated: 2026-11-28 · Version 0.2.0 · [Changelog](CHANGELOG.md)
 
-## Trong plugin có gì
+## What's in the plugin
 
-| Skill | Gọi | Làm gì |
+| Skill | Call | What it does |
 |---|---|---|
-| **docs-kit** | `/vibe-kit:docs-kit` | Khởi tạo bộ docs theo quy mô repo, viết bảng ánh xạ code ⇒ docs (`.docs-kit.json`), cài cổng kiểm tra vào git và CI |
-| **docs** | `/vibe-kit:docs` | Viết, sửa, rà từng doc: CLAUDE.md, README, `docs/`; tách CLAUDE.md quá dài; tìm docs lệch code |
-| **code-map** | `/vibe-kit:code-map` | Bản đồ code tương tác: mọi khối, file, route có tên và mô tả, nối bằng import và yêu cầu HTTP; hỏi đáp trên bản đồ |
-| **diagram** | `/vibe-kit:diagram` | Sơ đồ tĩnh HTML/SVG cho docs và slide: kiến trúc, luồng, sequence, ER, timeline… hơn 50 loại |
+| **docs-kit** | `/vibe-kit:docs-kit` | Sets up the doc set for the repo's size, writes the code ⇒ docs mapping table (`.docs-kit.json`), installs the check gate into git and CI |
+| **docs** | `/vibe-kit:docs` | Writes, updates and audits individual docs: CLAUDE.md, README, `docs/`; splits an overly long CLAUDE.md; finds docs that drifted from the code |
+| **code-map** | `/vibe-kit:code-map` | Interactive code map: every block, file and route with a name and description, linked by imports and HTTP requests; Q&A on the map |
+| **diagram** | `/vibe-kit:diagram` | Static HTML/SVG diagrams for docs and slides: architecture, flows, sequence, ER, timelines… 50+ types |
 
-| Hook (tự chạy, không cần gọi) | Khi nào | Làm gì |
+| Hook (runs automatically, no call needed) | When | What it does |
 |---|---|---|
-| `SessionStart` | Mở phiên | Nhắc luật docs của repo, chỗ đọc bàn giao, docs nào đang lệch |
-| `PostToolUse` | Claude sửa / tạo file | Ghi lại file vừa đổi trong phiên |
-| `Stop` | Claude định kết thúc lượt | Code đổi mà doc tương ứng chưa đổi ⇒ chặn một lần, nói rõ phải sửa doc nào |
+| `SessionStart` | Session opens | Reminds the repo's docs rules, where to read the handoff, which docs are currently out of date |
+| `PostToolUse` | Claude edits / creates a file | Records the file just changed in this session |
+| `Stop` | Claude is about to end its turn | Code changed but its doc did not ⇒ blocks once and says exactly which doc to fix |
 
-Mọi hook **im lặng** ở repo chưa có `.docs-kit.json`, nên cài plugin không ảnh hưởng dự án chưa dùng kit.
+All hooks are **silent** in a repo without `.docs-kit.json`, so installing the plugin does not affect projects that don't use the kit.
 
-## Cài đặt
+## Installation
 
-Trong Claude Code:
+In Claude Code:
 
 ```
 /plugin marketplace add ducnm1410/vibe-kit
 /plugin install vibe-kit@vibe-kit
 ```
 
-Repo private nên máy cần đăng nhập GitHub có quyền đọc repo (`gh auth login`). Chi tiết, cập nhật, gỡ: [docs/cai-dat.md](docs/cai-dat.md).
+The repo is private, so the machine needs a GitHub login with read access to it (`gh auth login`). Details, updating, uninstalling: [docs/installation.md](docs/installation.md).
 
-**Cần có:** Claude Code · Node.js ≥ 18 · git. Skill `diagram` cần Python 3 khi xuất PNG / PDF.
+**Requires:** Claude Code · Node.js ≥ 18 · git. The `diagram` skill needs Python 3 when exporting PNG / PDF.
 
-## Dùng nhanh
+## Quick use
 
 ```
-# Dự án mới / chưa có docs: dò repo, đề xuất danh sách file, hỏi rồi mới viết
+# New project / no docs yet: scans the repo, proposes a file list, asks before writing
 /vibe-kit:docs-kit init
 
-# Dự án đã có docs: chỉ thêm phần thiếu + cổng, không ghi đè
+# Project that already has docs: adds only what's missing + the gate, never overwrites
 /vibe-kit:docs-kit adopt
 
-# Docs có lệch code không?
+# Are the docs out of date with the code?
 /vibe-kit:docs-kit check
 
-# Bản đồ code / sơ đồ
+# Code map / diagrams
 /vibe-kit:code-map
-/vibe-kit:diagram vẽ luồng đăng nhập dạng sequence
+/vibe-kit:diagram draw the login flow as a sequence diagram
 ```
 
-Không cần nhớ lệnh: nói thường cũng được ("khởi tạo docs cho repo này", "vẽ bản đồ code", "docs có lệch không").
+You don't need to remember the commands: plain language works too ("set up docs for this repo", "draw a code map", "are the docs out of date?").
 
-## Bộ docs được tạo
+## The doc set it creates
 
-`docs-kit` chọn mức theo repo (đếm file code, có backend / DB / job nền / cấu hình deploy không). Bạn ép được mức bằng `--tier`.
+`docs-kit` picks a tier from the repo (counts code files, checks for a backend / DB / background jobs / deploy config). You can force a tier with `--tier`.
 
-| Mức | Khi nào | File |
+| Tier | When | Files |
 |---|---|---|
-| **small** | < 60 file code, một khối | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · cổng |
-| **medium** | Có từ 2 khối (backend + DB…) hoặc > 60 file | + ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · luật docs cho Claude · git hook · API (nếu có backend) · DATA_MODEL (nếu có DB) |
-| **large** | > 400 file, hoặc backend + DB + job nền + deploy | + SYSTEM_DESIGN · DATABASE_CHANGES · EXECUTION_PLAN · HANDOFF_LOG · specs · SECURITY · CI |
+| **small** | < 60 code files, one block | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
+| **medium** | 2+ blocks (backend + DB…) or > 60 files | + ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · docs rules for Claude · git hook · API (if there is a backend) · DATA_MODEL (if there is a DB) |
+| **large** | > 400 files, or backend + DB + background jobs + deploy | + SYSTEM_DESIGN · DATABASE_CHANGES · EXECUTION_PLAN · HANDOFF_LOG · specs · SECURITY · CI |
 
-Mỗi doc trả lời câu hỏi gì và khi nào phải sửa: [docs/bo-docs.md](docs/bo-docs.md).
+What question each doc answers and when to update it: [docs/doc-set.md](docs/doc-set.md).
 
-## Giữ docs đi cùng code
+## Keeping docs in step with code
 
-Bốn tầng, từ mềm tới cứng:
+Four layers, from soft to hard:
 
-1. **Luật trong CLAUDE.md**: Claude đọc mỗi lượt.
-2. **Hook Claude Code** (plugin này): chặn Claude kết thúc lượt khi docs chưa theo.
-3. **Git pre-commit** (`.githooks/pre-commit`): chặn cả người code tay.
-4. **CI** (`.github/workflows/docs-gate.yml`): lưới cuối khi push / mở PR.
+1. **Rules in CLAUDE.md**: Claude reads them every turn.
+2. **Claude Code hooks** (this plugin): block Claude from ending its turn while the docs have not followed.
+3. **Git pre-commit** (`.githooks/pre-commit`): also stops people who code by hand.
+4. **CI** (`.github/workflows/docs-gate.yml`): the last net on push / opening a PR.
 
-Cả bốn đọc chung một bảng `.docs-kit.json`. Cổng chỉ bắt được việc **quên sửa** docs; muốn bắt docs **sai nội dung** thì chạy định kỳ `/vibe-kit:docs audit`. Chi tiết: [docs/cong-kiem-tra.md](docs/cong-kiem-tra.md) · [docs/cau-hinh.md](docs/cau-hinh.md) · [docs/hooks.md](docs/hooks.md).
+All four read the same `.docs-kit.json` table. The gate only catches **forgotten** doc updates; to catch docs whose **content is wrong**, run `/vibe-kit:docs audit` periodically. Details: [docs/docs-gate.md](docs/docs-gate.md) · [docs/configuration.md](docs/configuration.md) · [docs/hooks.md](docs/hooks.md).
 
-## Tài liệu
+## Documentation
 
-| Tài liệu | Nội dung |
+| Doc | Contents |
 |---|---|
-| [docs/cai-dat.md](docs/cai-dat.md) | Cài, cập nhật, gỡ, cài cho đồng đội, profile Claude Code khác nhau |
-| [docs/docs-kit.md](docs/docs-kit.md) | Từng chế độ của `docs-kit`: init · adopt · check · install-gate · tune |
-| [docs/bo-docs.md](docs/bo-docs.md) | Từng file docs: trả lời câu hỏi gì, khi nào sửa, mẫu nằm đâu |
-| [docs/cau-hinh.md](docs/cau-hinh.md) | Mọi trường của `.docs-kit.json`, kèm ví dụ |
-| [docs/cong-kiem-tra.md](docs/cong-kiem-tra.md) | Cổng `docs-gate.mjs`: cách gọi, mã thoát, bỏ qua có lý do, git hook, CI |
-| [docs/hooks.md](docs/hooks.md) | Ba hook: làm gì, dữ liệu nằm đâu, tắt / chỉ cảnh báo |
-| [docs/code-map.md](docs/code-map.md) | Bản đồ code: dựng, cập nhật, hỏi đáp, xuất file, kiểm tra sức khoẻ |
-| [docs/diagram.md](docs/diagram.md) | Sơ đồ tĩnh: loại sơ đồ, skin / profile, xuất PNG/PDF |
-| [docs/docs-skill.md](docs/docs-skill.md) | Skill `docs`: init · update · readme · audit · refactor |
-| [docs/phat-trien.md](docs/phat-trien.md) | Cấu trúc repo, chạy test, tự kiểm, phát hành phiên bản mới |
-| [docs/xu-ly-su-co.md](docs/xu-ly-su-co.md) | Lỗi thường gặp và cách sửa |
+| [docs/installation.md](docs/installation.md) | Install, update, uninstall, install for teammates, different Claude Code profiles |
+| [docs/docs-kit.md](docs/docs-kit.md) | Each `docs-kit` mode: init · adopt · check · install-gate · tune |
+| [docs/doc-set.md](docs/doc-set.md) | Each doc file: what question it answers, when to update it, where its template lives |
+| [docs/configuration.md](docs/configuration.md) | Every field of `.docs-kit.json`, with examples |
+| [docs/docs-gate.md](docs/docs-gate.md) | The `docs-gate.mjs` gate: how to call it, exit codes, skipping with a reason, git hook, CI |
+| [docs/hooks.md](docs/hooks.md) | The three hooks: what they do, where data lives, turning off / warn-only |
+| [docs/code-map.md](docs/code-map.md) | Code map: build, update, Q&A, export, health check |
+| [docs/diagram.md](docs/diagram.md) | Static diagrams: diagram types, skins / profiles, PNG/PDF export |
+| [docs/docs-skill.md](docs/docs-skill.md) | The `docs` skill: init · update · readme · audit · refactor |
+| [docs/development.md](docs/development.md) | Repo layout, running tests, self-check, releasing a new version |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Common errors and fixes |
 
-## Cấu trúc repo
+## Repo layout
 
 ```
-.claude-plugin/     plugin.json + marketplace.json (khai báo plugin)
-hooks/              hooks.json + 3 hook (session-start · track-edit · stop-gate)
+.claude-plugin/     plugin.json + marketplace.json (plugin manifests)
+hooks/              hooks.json + 3 hooks (session-start · track-edit · stop-gate)
 skills/
-  docs-kit/         SKILL.md · scripts/ (detect · install-gate · docs-gate) · templates/ (bộ docs mẫu)
+  docs-kit/         SKILL.md · scripts/ (detect · install-gate · docs-gate) · templates/ (doc set templates)
   docs/             SKILL.md · rules/ · references/ · templates/
-  code-map/         SKILL.md · scripts/ · assets/ (giao diện bản đồ) · tests/
+  code-map/         SKILL.md · scripts/ · assets/ (map UI) · tests/
   diagram/          SKILL.md · references/ · assets/ · scripts/
-tests/              test cho hook
-tools/check.mjs     tự kiểm trước khi phát hành
-docs/               tài liệu của chính plugin
+tests/              hook tests
+tools/check.mjs     self-check before release
+docs/               the plugin's own documentation
 ```
 
-## Giấy phép
+## License
 
-Mã nguồn thuộc ducnm1410, dùng nội bộ. Một số thành phần dựa trên mã nguồn mở: giấy phép gốc ở [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The source code belongs to ducnm1410, for internal use. Some components are based on open-source code: original licenses in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

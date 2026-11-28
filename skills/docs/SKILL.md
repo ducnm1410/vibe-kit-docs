@@ -299,9 +299,9 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
    log, a docs gate script — follow them over this skill's defaults. Read them
    before judging anything as drift, bloat, or duplication; extend them, never
    fight them. Run the project's own docs gate if it has one.
-0b. **Write in the user's language** — Vietnamese for this user — unless the
-   repo's existing docs use another language; then match the repo. Keep code,
-   commands, paths, and identifiers verbatim.
+0b. **Language: English by default.** If the repo's `.docs-kit.json` sets
+   `language`, write in that language; if the repo's existing docs already use
+   another language, match them. Keep code, commands, paths, and identifiers verbatim.
 1. **Right surface, right cost.** `CLAUDE.md` is auto-loaded — every
    line is a recurring token cost. `README.md` is read once by humans
    evaluating the project. `docs/` is loaded on demand. Route by these

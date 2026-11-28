@@ -5,26 +5,26 @@ paths:
   - ".docs-kit.json"
 ---
 
-# Quy trình docs (chi tiết của mục "Quy trình mọi thay đổi" trong CLAUDE.md)
+# Docs process (details of "Workflow for every change" in CLAUDE.md)
 
-## Docs đi cùng code
+## Docs ship with code
 
-- Bảng "đổi gì ⇒ sửa doc nào" là `.docs-kit.json` → `rules`. Thêm thư mục code mới ⇒ thêm rule cho nó trong cùng commit.
-- Sau khi sửa, quét mọi chỗ khác nhắc tới thứ vừa đổi: `grep -rn "<từ khoá>" docs *.md` — mọi dòng hiện ra phải nhất quán.
-- Docs mô tả HIỆN TRẠNG. Việc chưa làm ở `docs/EXECUTION_PLAN.md` / `docs/specs/`.
-- Số liệu (số route, số bảng, số file) đo lại, không chép.
-- Mỗi doc có dòng `> Cập nhật lần cuối: YYYY-MM-DD`; sửa nội dung ⇒ sửa dòng đó (cổng kiểm).
+- The "what changed ⇒ which doc to update" table is `.docs-kit.json` → `rules`. Adding a new code directory ⇒ add a rule for it in the same commit.
+- After editing, sweep every other place that mentions what you changed: `grep -rn "<keyword>" docs *.md` — every hit must be consistent.
+- Docs describe the CURRENT STATE. Work not yet done goes in `docs/EXECUTION_PLAN.md` / `docs/specs/`.
+- Numbers (route count, table count, file count) are re-measured, not copied.
+- Every doc has a `> Last updated: YYYY-MM-DD` line; when you change the content, update that line (the gate checks it).
 
 ## CHANGELOG
 
-Keep a Changelog. Mỗi mục một dòng: `- **[mã việc]** Mô tả — file chính. (commit)`. Đổi DB ⇒ mục `Migration` + tên file.
+Keep a Changelog. One line per entry: `- **[task id]** Description — main file. (commit)`. DB change ⇒ a `Migration` entry + file name.
 
-## Bàn giao
+## Handoff
 
-- Khối ▶ của lượt mới THAY khối cũ trong CLAUDE.md; khối cũ chép nguyên văn lên đầu `docs/HANDOFF_LOG.md` (dưới `LOG:BEGIN`).
-- Tối đa 2 khối ▶, mỗi khối ≤ 8 dòng. Ghi rõ việc đang dở: file nào, dừng ở đâu, bước tiếp.
+- The new session's ▶ block REPLACES the old block in CLAUDE.md; the old block is copied verbatim to the top of `docs/HANDOFF_LOG.md` (below `LOG:BEGIN`).
+- Max 2 ▶ blocks, each ≤ 8 lines. State unfinished work clearly: which file, where it stopped, next step.
 
-## Cổng
+## Gate
 
-`node scripts/docs-gate.mjs` chạy ở: hook Stop của Claude Code (plugin vibe-kit) · git pre-commit (`.githooks/pre-commit`) · CI (`.github/workflows/docs-gate.yml`).
-Thay đổi không cần docs (đổi màu, sửa chữ) ⇒ `DOCS_SKIP="<lý do>"`, lý do phải cụ thể.
+`node scripts/docs-gate.mjs` runs at: the Claude Code Stop hook (vibe-kit plugin) · git pre-commit (`.githooks/pre-commit`) · CI (`.github/workflows/docs-gate.yml`).
+A change that needs no docs (color tweak, typo fix) ⇒ `DOCS_SKIP="<reason>"`; the reason must be specific.

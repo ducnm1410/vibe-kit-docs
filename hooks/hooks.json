@@ -1,5 +1,5 @@
 {
-  "description": "vibe-kit: nhắc luật docs khi mở phiên, ghi file Claude sửa, chặn kết thúc lượt khi code đổi mà docs chưa theo",
+  "description": "vibe-kit: remind docs rules at session start, track files Claude edits, block ending a turn when code changed but docs did not",
   "hooks": {
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"", "timeout": 15 } ] }

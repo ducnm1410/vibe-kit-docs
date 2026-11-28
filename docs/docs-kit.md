@@ -1,42 +1,42 @@
-# docs-kit: khởi tạo và giữ bộ docs
+# docs-kit: set up and maintain the doc set
 
-> Cập nhật lần cuối: 2026-11-28
+> Last updated: 2026-11-28
 
-`/vibe-kit:docs-kit [chế độ] [--tier small|medium|large|full] [--ci] [--dry-run]`. Không ghi tham số thì skill tự chọn chế độ. Nói thường cũng được ("khởi tạo docs", "docs có lệch không").
+`/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
-## Chế độ
+## Modes
 
-| Chế độ | Khi nào | Kết quả |
+| Mode | When | Result |
 |---|---|---|
-| `init` | Repo chưa có bộ docs | Đủ bộ docs theo mức + `.docs-kit.json` + cổng |
-| `adopt` | Repo đã có docs (≥ 5 file trong `docs/` hoặc có CLAUDE.md) | Chỉ thêm doc còn thiếu và cổng; map các doc có sẵn (kể cả tên khác, vd `API_ARCHITECTURE.md`) vào `.docs-kit.json` |
-| `check` | Hỏi docs có lệch không | Chạy cổng; trượt thì sửa đúng doc được chỉ |
-| `install-gate` | Chỉ cần cổng | Chép `scripts/docs-gate.mjs`, `.githooks/pre-commit`, đặt `core.hooksPath`, CI nếu `--ci` |
-| `tune` | Cổng chặn sai hoặc bỏ sót | Chỉnh `rules` trong `.docs-kit.json`, thử lại bằng file thật |
+| `init` | The repo has no doc set yet | Full doc set for the tier + `.docs-kit.json` + gate |
+| `adopt` | The repo already has docs (≥ 5 files in `docs/` or a CLAUDE.md) | Adds only the missing docs and the gate; maps existing docs (even under other names, e.g. `API_ARCHITECTURE.md`) into `.docs-kit.json` |
+| `check` | Asking whether docs have drifted | Runs the gate; on failure, fixes the exact doc it points to |
+| `install-gate` | Only the gate is needed | Copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath`, CI if `--ci` |
+| `tune` | The gate blocks wrongly or misses things | Adjusts `rules` in `.docs-kit.json`, retests with real files |
 
-## init / adopt: các bước
+## init / adopt: steps
 
-1. **Dò repo:** `detect.mjs` đếm file code / test, tìm backend, DB, job nền, giao diện, cấu hình deploy, dịch vụ ngoài, doc đã có, rồi đề xuất mức.
-2. **Kế hoạch:** in bảng file (tạo mới / bổ sung / giữ nguyên) và **chờ bạn đồng ý**.
-3. **Hiểu repo:** đọc README, manifest, điểm vào. Repo lớn thì dựng bản đồ bằng `code-map` để lấy danh sách khối, route, bảng.
-4. **Viết docs** theo mẫu `skills/docs-kit/templates/`, điền bằng thông tin thật. Chỗ không kiểm được thì để `{{cần bổ sung: …}}`, không bịa.
-5. **Viết `.docs-kit.json`** theo thư mục thật, rồi thử từng rule bằng một file thật.
-6. **Cài cổng:** git hook (+ CI ở mức large hoặc khi có `--ci`).
-7. **Sơ đồ** (mức medium trở lên): kiến trúc + 1–3 luồng chính vào `docs/diagrams/`.
-8. **Kiểm và báo:** cổng qua, không link hỏng; liệt kê các chỗ `{{…}}` còn cần bạn điền. Skill **không tự commit**.
+1. **Scan the repo:** `detect.mjs` counts code / test files, finds the backend, DB, background jobs, UI, deploy config, external services, existing docs, then proposes a tier.
+2. **Plan:** prints a file table (create / extend / keep) and **waits for your approval**.
+3. **Understand the repo:** reads the README, manifests, entry points. For large repos, builds a map with `code-map` to get the list of blocks, routes, tables.
+4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
+5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.
+6. **Install the gate:** git hook (+ CI at the large tier or with `--ci`).
+7. **Diagrams** (medium and up): architecture + 1–3 main flows into `docs/diagrams/`.
+8. **Verify and report:** gate passes, no broken links; lists the remaining `{{…}}` spots you need to fill in. The skill **does not commit by itself**.
 
-## Các quy tắc skill luôn giữ
+## Rules the skill always follows
 
-- Không ghi đè doc có sẵn; luật riêng của repo thắng mẫu của kit.
-- Viết bằng ngôn ngữ bạn đang dùng (tiếng Việt), trừ khi docs có sẵn dùng ngôn ngữ khác.
-- Số liệu (số route, số bảng) phải đếm bằng lệnh rồi mới ghi.
-- Mọi doc trong `docs/` có dòng `> Cập nhật lần cuối: YYYY-MM-DD`.
+- It never overwrites existing docs; the repo's own rules win over the kit's templates.
+- Docs are written in English by default. Set `"language"` in `.docs-kit.json` (for example `"vi"`) to write them in another language; if the repo's existing docs already use another language, the skills follow that.
+- Numbers (route count, table count) are counted with a command before being written.
+- Every doc in `docs/` has the line `> Last updated: YYYY-MM-DD`.
 
-## Ví dụ
+## Examples
 
 ```
 /vibe-kit:docs-kit init --tier medium
 /vibe-kit:docs-kit adopt --ci
 /vibe-kit:docs-kit check
-/vibe-kit:docs-kit tune   # "cổng chặn cả khi tôi chỉ đổi màu nút"
+/vibe-kit:docs-kit tune   # "the gate blocks me even when I only changed a button color"
 ```

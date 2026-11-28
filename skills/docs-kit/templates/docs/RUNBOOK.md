@@ -1,31 +1,31 @@
-# Vận hành
+# Operations
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
+> Last updated: {{YYYY-MM-DD}}
 
-## Triển khai
+## Deployment
 
-| Môi trường | Cách deploy | Kiểm sau deploy |
+| Environment | How to deploy | Check after deploy |
 |---|---|---|
-| production | {{push main / bấm nút / lệnh}} | {{curl …/version, mở màn X}} |
+| production | {{push main / click a button / command}} | {{curl …/version, open screen X}} |
 
-**Giờ không được deploy:** {{…}} · **Quay lui:** {{cách rollback}}
+**Deploy blackout hours:** {{…}} · **Rollback:** {{how to roll back}}
 
-## Theo dõi
+## Monitoring
 
-| Thứ cần nhìn | Ở đâu | Bình thường | Bất thường thì |
+| What to watch | Where | Normal | If abnormal |
 |---|---|---|---|
-| {{log job đêm}} | {{…}} | {{…}} | {{…}} |
+| {{nightly job log}} | {{…}} | {{…}} | {{…}} |
 
-## Sự cố thường gặp
+## Common incidents
 
-### {{Triệu chứng}}
+### {{Symptom}}
 
-- **Nguyên nhân hay gặp:** {{…}}
-- **Kiểm:** `{{lệnh}}`
-- **Sửa:** {{…}}
+- **Usual cause:** {{…}}
+- **Check:** `{{command}}`
+- **Fix:** {{…}}
 
-## Liên hệ
+## Contacts
 
-| Việc | Ai / kênh |
+| For | Who / channel |
 |---|---|
 | {{…}} | {{…}} |

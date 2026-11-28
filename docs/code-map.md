@@ -1,48 +1,48 @@
-# code-map: bản đồ code tương tác
+# code-map: interactive code map
 
-> Cập nhật lần cuối: 2026-11-28
+> Last updated: 2026-11-28
 
-Dựng `codemap/index.html`: một trang zoom được, trong đó mỗi khối, file và route có tên và mô tả một dòng bằng ngôn ngữ thường, nối với nhau bằng import và yêu cầu HTTP. Có ô Ask để hỏi đáp, các luồng dẫn từng bước, tour "Start here", và health check. Thư mục `codemap/` tự gitignore nên không bao giờ bị commit.
+Builds `codemap/index.html`: one zoomable page in which every block, file and route has a name and a one-line plain-language description, linked by imports and HTTP requests. It has an Ask box for Q&A, step-by-step guided flows, a "Start here" tour, and a health check. The `codemap/` folder is gitignored automatically, so it never gets committed.
 
-## Gọi
+## Calling it
 
 ```
-/vibe-kit:code-map              # dựng lần đầu, hoặc cập nhật nếu đã có
-/vibe-kit:code-map --refresh    # chỉ đọc lại phần đổi
+/vibe-kit:code-map              # first build, or update if it already exists
+/vibe-kit:code-map --refresh    # re-read only what changed
 ```
 
-Nói thường cũng được: "vẽ bản đồ code", "app này nối với nhau thế nào", "cập nhật code map".
+Plain language works too: "draw a code map", "how does this app fit together", "update the code map".
 
-## Lần đầu chạy gì
+## What runs the first time
 
-1. **Quét** (`scan.mjs`): tìm repo, file, import, route, lời gọi HTTP, gói và host bên ngoài.
-2. **Chia khối**: Claude viết `codemap/architecture.json` gồm 3–9 khối chính, khối con, dịch vụ ngoài, luồng và tour.
-3. **Build** (`build.mjs`): kiểm phủ (< 10% file chưa gán), cảnh báo chữ kỹ thuật, khối quá to.
-4. **Mô tả** (`describe.mjs`): sinh phiếu cho từng nhóm file; Claude (hoặc nhiều agent song song khi repo > 150 file) viết tên và mô tả cho mọi file và route.
-5. **Việc gần đây** (`recent.mjs`): đánh dấu thẻ vừa đổi kèm ghi chú lý do.
-6. **Mở** (`open.mjs`): chạy server cục bộ ở `http://127.0.0.1:4378` (hoặc cổng trống tiếp theo), tự tắt 2 giờ sau khi đóng tab cuối.
+1. **Scan** (`scan.mjs`): finds repos, files, imports, routes, HTTP calls, external packages and hosts.
+2. **Split into blocks**: Claude writes `codemap/architecture.json` with 3–9 main blocks, sub-blocks, external services, flows and the tour.
+3. **Build** (`build.mjs`): checks coverage (< 10% of files unassigned), warns about technical wording and oversized blocks.
+4. **Describe** (`describe.mjs`): generates a worksheet per file group; Claude (or several parallel agents when the repo has > 150 files) writes a name and description for every file and route.
+5. **Recent work** (`recent.mjs`): marks cards that just changed, with a note on why.
+6. **Open** (`open.mjs`): starts a local server at `http://127.0.0.1:4378` (or the next free port), and shuts itself down 2 hours after the last tab closes.
 
-## Dùng bản đồ
+## Using the map
 
-| Muốn | Làm |
+| To | Do |
 |---|---|
-| Hỏi "luồng X chạy thế nào" | Ô **Ask** trên bản đồ (chạy `claude -p` chỉ đọc, trên tài khoản của bạn) |
-| Bắt đầu từ một màn hình | Nút **Screens** |
-| Xem vấn đề sức khoẻ | Nút **Health**: khoá trong code, bảng Supabase không RLS, route ai cũng gọi được, file quá lớn |
-| Tra từ dòng lệnh | `node codemap/query.mjs find "<từ>"` · `show <file \| khối \| "GET /path">` · `path <a> <b>` · `overview` |
-| Gửi cho người khác | Nút **Export**, hoặc `node codemap/serve.mjs --export [file] [--include flows,notes,recent,health]` (không kèm mã nguồn) |
-| Dừng server | `node codemap/serve.mjs --stop` |
+| Ask "how does flow X work" | The **Ask** box on the map (runs a read-only `claude -p` on your own account) |
+| Start from a screen | The **Screens** button |
+| See health issues | The **Health** button: secrets in code, Supabase tables without RLS, routes anyone can call, oversized files |
+| Look up from the command line | `node codemap/query.mjs find "<term>"` · `show <file \| block \| "GET /path">` · `path <a> <b>` · `overview` |
+| Send it to someone | The **Export** button, or `node codemap/serve.mjs --export [file] [--include flows,notes,recent,health]` (does not include source code) |
+| Stop the server | `node codemap/serve.mjs --stop` |
 
-## Cho các phiên Claude sau
+## For later Claude sessions
 
-Build với `--claude-md` sẽ thêm một khối ngắn vào `CLAUDE.local.md` (file cá nhân, không commit). Khối này bảo các phiên sau tra `codemap/query.mjs` trước khi tìm trong code. Skill chỉ thêm khi bạn đồng ý. Muốn tắt hẳn: đặt `<!-- codemap:off -->` trong `CLAUDE.local.md`.
+Building with `--claude-md` adds a short block to `CLAUDE.local.md` (a personal file, not committed). The block tells later sessions to look things up with `codemap/query.mjs` before searching the code. The skill only adds it with your consent. To turn it off for good: put `<!-- codemap:off -->` in `CLAUDE.local.md`.
 
-## Health check: đọc thế nào
+## Health check: how to read it
 
-Đây là bước kiểm tự động, không thay được một lần audit bảo mật. Hay báo động giả ở các chỗ sau:
-- **Bảng "không có RLS"**: health chỉ đọc file migration. Bật RLS bằng tay trên console thì phải kiểm DB thật.
-- **Câu SQL của BigQuery hoặc kho khác** (`CREATE TABLE IF NOT EXISTS`) có thể bị đọc nhầm thành bảng tên `if`.
+This is an automatic check and does not replace a security audit. It often raises false alarms in these places:
+- **Tables "without RLS"**: health only reads migration files. If RLS was enabled by hand in the console, check the real DB.
+- **BigQuery or other warehouse SQL** (`CREATE TABLE IF NOT EXISTS`) can be misread as a table named `if`.
 
-## Bản đồ cũ
+## Old maps
 
-Repo có thư mục `floorplan/` (bản đồ cũ) sẽ được tự chuyển sang `codemap/` khi chạy lại, và khối cũ trong `CLAUDE.local.md` được thay bằng khối mới.
+A repo with a `floorplan/` folder (the old map) is migrated to `codemap/` automatically on the next run, and the old block in `CLAUDE.local.md` is replaced by the new one.

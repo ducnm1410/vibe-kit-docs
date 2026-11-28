@@ -1,43 +1,43 @@
-# Thiết kế hệ thống
+# System design
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Hệ thống LÚC CHẠY: hạ tầng, dịch vụ, job nền, luồng dữ liệu, chịu lỗi. Cấu trúc code ở [ARCHITECTURE.md](ARCHITECTURE.md).
+> Last updated: {{YYYY-MM-DD}}
+> The system AT RUNTIME: infrastructure, services, background jobs, data flow, fault tolerance. Code structure is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## 1. Hạ tầng
+## 1. Infrastructure
 
-| Thành phần | Chạy ở | Vai trò | Cấu hình |
+| Component | Runs on | Role | Config |
 |---|---|---|---|
-| {{Web/API}} | {{Railway / Vercel / VM}} | {{…}} | `{{file config}}` |
-| {{Cơ sở dữ liệu}} | {{Supabase / RDS}} | {{…}} | {{…}} |
-| {{Job nền / cron}} | {{…}} | {{…}} | {{lịch}} |
+| {{Web/API}} | {{Railway / Vercel / VM}} | {{…}} | `{{config file}}` |
+| {{Database}} | {{Supabase / RDS}} | {{…}} | {{…}} |
+| {{Background job / cron}} | {{…}} | {{…}} | {{schedule}} |
 
-**Môi trường:** {{dev / staging / production — cái nào dùng chung dữ liệu với cái nào}}
+**Environments:** {{dev / staging / production — which shares data with which}}
 
-## 2. Dịch vụ ngoài
+## 2. External services
 
-| Dịch vụ | Dùng để | Xác thực | Giới hạn tần suất / hạn mức | Khi lỗi |
+| Service | Used for | Authentication | Rate limit / quota | On failure |
 |---|---|---|---|---|
-| {{…}} | {{…}} | {{OAuth / key}} | {{…}} | {{thử lại / bỏ qua / báo}} |
+| {{…}} | {{…}} | {{OAuth / key}} | {{…}} | {{retry / skip / alert}} |
 
-## 3. Luồng dữ liệu
+## 3. Data flow
 
-{{Dữ liệu đi từ đâu → qua bước nào → nằm ở đâu → ai đọc. Kèm sơ đồ.}}
+{{Where data comes from → which steps it passes through → where it lives → who reads it. Include a diagram.}}
 
-## 4. Job nền và lịch chạy
+## 4. Background jobs and schedules
 
-| Job | Lịch | Làm gì | Log / theo dõi | Chạy lại an toàn? |
+| Job | Schedule | What it does | Log / monitoring | Safe to re-run? |
 |---|---|---|---|---|
-| {{…}} | {{cron, múi giờ}} | {{…}} | {{…}} | {{có / không}} |
+| {{…}} | {{cron, timezone}} | {{…}} | {{…}} | {{yes / no}} |
 
-## 5. Cache và tính nhất quán
+## 5. Cache and consistency
 
-{{Cái gì được cache, bao lâu, làm mới khi nào; dữ liệu trễ bao lâu (D-1?).}}
+{{What is cached, for how long, when it refreshes; how stale the data can be (D-1?).}}
 
-## 6. Chịu lỗi và giới hạn
+## 6. Fault tolerance and limits
 
-- {{Hết hạn token, API ngoài sập, job chết giữa chừng — hệ thống làm gì}}
-- {{Giới hạn đã biết: số bản ghi, kích thước file, thời gian}}
+- {{Token expiry, external API down, job dies midway — what the system does}}
+- {{Known limits: record count, file size, duration}}
 
-## 7. Bảo mật vận hành
+## 7. Operational security
 
-- {{Bí mật nằm ở đâu, mã hoá gì, ai truy cập được production}}
+- {{Where secrets live, what is encrypted, who can access production}}

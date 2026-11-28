@@ -1,15 +1,23 @@
 # Changelog
 
-Mọi thay đổi của vibe-kit. Định dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), phiên bản [SemVer](https://semver.org/lang/vi/).
+All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
+
+## [0.2.0] - 2026-11-28
+
+### Changed
+- Everything is now in English: plugin docs, doc templates, gate and hook messages, skills.
+- Docs language is configurable per project via `language` in `.docs-kit.json` (default `en`).
+- Stamp line is `Last updated: YYYY-MM-DD`.
+- Plugin docs renamed to English file names.
 
 ## [0.1.0] - 2026-11-28
 
 ### Added
-- Plugin `vibe-kit` (cài bằng `/plugin marketplace add ducnm1410/vibe-kit`).
-- Skill **docs-kit**: chế độ `init` · `adopt` · `check` · `install-gate` · `tune`; tự chọn mức small / medium / large theo repo (`detect.mjs`, nhận doc có sẵn dưới tên khác); bộ mẫu 19 file docs tiếng Việt.
-- Cổng **docs-gate.mjs**: luật code ⇒ docs, file luôn phải đổi, dòng ngày cập nhật, link hỏng; chạy với `--staged` / `--base` / `--files`; bỏ qua có lý do bằng `DOCS_SKIP`. Có `install-gate.mjs` để cài git pre-commit (`core.hooksPath`) và CI.
-- Ba **hook**: `SessionStart` nhắc luật, `PostToolUse` ghi file sửa theo phiên, `Stop` chặn một lần khi docs chưa theo code (chế độ `block` / `warn` / `off`).
-- Skill **docs**: `init` · `update` · `readme` · `audit` · `refactor`; luật của dự án thắng mặc định; đọc `.docs-kit.json` khi cập nhật.
-- Skill **code-map**: bản đồ code tương tác ở `codemap/`; tự chuyển bản đồ cũ ở `floorplan/` (legacy).
-- Skill **diagram**: hơn 50 loại sơ đồ tĩnh; skin ở `~/.vibe-kit/diagram/profiles/`, vẫn đọc marker `.diagram-design` cũ (legacy); lệnh `export-diagram` · `import-*` · `diagram-profile` · `diagram-doctor`.
-- Docs của plugin trong `docs/` (cài đặt, từng skill, cấu hình, cổng, hook, phát triển, xử lý sự cố); test hook + cổng; `tools/check.mjs`.
+- Plugin `vibe-kit` (install with `/plugin marketplace add ducnm1410/vibe-kit`).
+- Skill **docs-kit**: modes `init` · `adopt` · `check` · `install-gate` · `tune`; picks the small / medium / large tier from the repo (`detect.mjs`, recognizes existing docs under other names); a set of 19 Vietnamese doc templates.
+- **docs-gate.mjs** gate: code ⇒ docs rules, files that must always change, the last-updated date line, broken links; runs with `--staged` / `--base` / `--files`; skip with a reason via `DOCS_SKIP`. `install-gate.mjs` installs the git pre-commit hook (`core.hooksPath`) and CI.
+- Three **hooks**: `SessionStart` reminds the rules, `PostToolUse` records files edited per session, `Stop` blocks once when docs did not follow code (`block` / `warn` / `off` modes).
+- Skill **docs**: `init` · `update` · `readme` · `audit` · `refactor`; project rules win over defaults; reads `.docs-kit.json` on update.
+- Skill **code-map**: interactive code map in `codemap/`; automatically migrates an old map in `floorplan/` (legacy).
+- Skill **diagram**: 50+ static diagram types; skins in `~/.vibe-kit/diagram/profiles/`, still reads the old `.diagram-design` marker (legacy); commands `export-diagram` · `import-*` · `diagram-profile` · `diagram-doctor`.
+- Plugin docs in `docs/` (installation, each skill, configuration, gate, hooks, development, troubleshooting); hook and gate tests; `tools/check.mjs`.

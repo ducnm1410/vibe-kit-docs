@@ -1,0 +1,20 @@
+# Troubleshooting
+
+> Last updated: 2026-11-28
+
+| Symptom | Common cause | Fix |
+|---|---|---|
+| `/plugin marketplace add` says the repo was not found | The repo is private and the machine is not logged in to the right GitHub account | `gh auth login`, then check with `gh repo view ducnm1410/vibe-kit` |
+| Typing `/vibe-kit:` shows no skills | Installed in a different Claude Code profile | Install again in the profile you use ([installation.md](installation.md#multiple-claude-code-profiles)) |
+| Hooks don't run | No new session was opened after installing, or the repo has no `.docs-kit.json` | Open a new session; run `/vibe-kit:docs-kit init` or `adopt` |
+| The Stop hook keeps blocking | A rule is too broad (e.g. every UI file demands an ARCHITECTURE update) | `/vibe-kit:docs-kit tune`; temporarily `"hooks": {"stop": "warn"}` |
+| The Stop hook doesn't block even though docs were forgotten | A glob in `rules` doesn't match the real file | `node scripts/docs-gate.mjs --files <file just changed>`; fix the glob |
+| `docs-gate: no .docs-kit.json found` (exit 2) | The repo doesn't use the kit yet | `docs-kit init` / `adopt` |
+| `docs-gate: last-updated line says …` | A doc was edited but the `Last updated` line wasn't | Set that line to today |
+| A commit is blocked when only a color changed | A purely visual change | `DOCS_SKIP="changed button color" git commit …`, or add `ignore` for that area |
+| A teammate's commit isn't blocked | `core.hooksPath` is per-machine config | They run `git config core.hooksPath .githooks` once; CI still catches it |
+| The code map won't open | Port 4378 is busy, or the machine can't reach 127.0.0.1 | `node codemap/serve.mjs` to see the real port; on a remote machine, run it on your own machine |
+| The Ask box on the map says the CLI is missing | `claude` isn't on PATH | Install the Claude Code CLI, or open with `--claude <path>` |
+| Diagrams lose Vietnamese diacritics | The font lacks the glyphs | Use a fallback font chain that includes Be Vietnam Pro (see [diagram.md](diagram.md#vietnamese)) |
+| `export-diagram` fails | Python 3 or the export library is missing | `/vibe-kit:diagram-doctor` |
+| `.docs-kit.json is invalid — skipping the docs gate` | JSON syntax error (often a missing `\\` in a regex) | Fix the JSON; inside a JSON string, `\d` must be written `\\d` |

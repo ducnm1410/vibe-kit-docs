@@ -1,4 +1,4 @@
-// Dùng chung cho các hook của vibe-kit. Hook nào cũng im lặng (exit 0) khi repo không có .docs-kit.json.
+// Shared helpers for vibe-kit hooks. Every hook exits silently (0) in a repo without .docs-kit.json.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,7 +26,7 @@ export function gateModule() {
   return path.join(root, 'skills/docs-kit/scripts/docs-gate.mjs');
 }
 
-// Đường dẫn tương đối với gốc repo, chịu được symlink (macOS: /var ⇔ /private/var) và file đã xoá.
+// Path relative to the repo root; tolerates symlinks (macOS: /var ⇔ /private/var) and deleted files.
 export function relToRoot(root, f) {
   const real = (p) => { try { return fs.realpathSync(p); } catch { try { return path.join(fs.realpathSync(path.dirname(p)), path.basename(p)); } catch { return p; } } };
   const abs = path.isAbsolute(f) ? real(f) : path.join(root, f);

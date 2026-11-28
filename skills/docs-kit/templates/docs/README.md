@@ -1,21 +1,21 @@
-# Tài liệu {{TEN_DU_AN}}
+# {{PROJECT_NAME}} documentation
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Mục lục mọi tài liệu. Docs mô tả HIỆN TRẠNG; việc chưa làm nằm ở EXECUTION_PLAN / specs.
+> Last updated: {{YYYY-MM-DD}}
+> Index of all docs. Docs describe the CURRENT STATE; work not yet done lives in EXECUTION_PLAN / specs.
 
-| Tài liệu | Trả lời câu hỏi | Sửa khi |
+| Doc | Answers the question | Update when |
 |---|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Gồm những khối nào, ranh giới, ai phụ thuộc ai | Thêm / tách / gộp module, đổi phân quyền |
-| [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) | Hệ thống chạy thế nào: hạ tầng, job nền, luồng dữ liệu | Đổi hạ tầng, job, pipeline, cache, dịch vụ ngoài |
-| [API.md](API.md) | Máy chủ nhận những yêu cầu nào | Thêm / sửa / xoá route, đổi tham số / quyền / lỗi |
-| [DATA_MODEL.md](DATA_MODEL.md) | Dữ liệu có hình dạng gì (hiện trạng) | Đổi bảng / cột / quan hệ |
-| [DATABASE_CHANGES.md](DATABASE_CHANGES.md) | DB đã đổi gì, chạy chưa (lịch sử) | Mỗi file migration mới |
-| [DECISIONS.md](DECISIONS.md) | Vì sao chọn vậy | Quyết định mới hoặc lật quyết định |
-| [RUNBOOK.md](RUNBOOK.md) | Triển khai, theo dõi, xử lý sự cố | Đổi cách deploy, cảnh báo, sự cố mới |
-| [COMMANDS.md](COMMANDS.md) | Mọi lệnh, lệnh nào ghi dữ liệu thật | Thêm / đổi script |
-| [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | Đang làm gì, tới đâu | Bắt đầu / xong một việc |
-| [HANDOFF_LOG.md](HANDOFF_LOG.md) | Các phiên trước đã làm gì | Mỗi lượt bàn giao |
-| [specs/](specs/) | Thiết kế chi tiết từng việc lớn | Trước khi code việc lớn |
-| [diagrams/](diagrams/) | Sơ đồ các luồng chính | Đổi luồng có sơ đồ |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Which blocks exist, boundaries, who depends on whom | Adding / splitting / merging modules, changing permissions |
+| [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) | How the system runs: infrastructure, background jobs, data flow | Changing infrastructure, jobs, pipelines, cache, external services |
+| [API.md](API.md) | Which requests the server accepts | Adding / changing / removing routes, changing parameters / permissions / errors |
+| [DATA_MODEL.md](DATA_MODEL.md) | What shape the data has (current state) | Changing tables / columns / relationships |
+| [DATABASE_CHANGES.md](DATABASE_CHANGES.md) | What changed in the DB, whether it has run (history) | Every new migration file |
+| [DECISIONS.md](DECISIONS.md) | Why it was chosen this way | New decision or reversing one |
+| [RUNBOOK.md](RUNBOOK.md) | Deployment, monitoring, incident handling | Changing how you deploy, alerts, new incidents |
+| [COMMANDS.md](COMMANDS.md) | Every command, which ones write real data | Adding / changing scripts |
+| [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | What is in progress, how far along | Starting / finishing a task |
+| [HANDOFF_LOG.md](HANDOFF_LOG.md) | What earlier sessions did | Every handoff |
+| [specs/](specs/) | Detailed design for each big task | Before coding a big task |
+| [diagrams/](diagrams/) | Diagrams of the main flows | Changing a flow that has a diagram |
 
-Bản đồ code tương tác: `codemap/` (chạy `/vibe-kit:code-map`, không commit).
+Interactive code map: `codemap/` (run `/vibe-kit:code-map`, not committed).

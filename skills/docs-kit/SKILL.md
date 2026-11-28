@@ -1,116 +1,117 @@
 ---
 name: docs-kit
-description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project ('khởi tạo docs', 'tạo bộ tài liệu', 'set up docs for this repo'), install or tune the docs gate, check docs drift against recent changes ('docs có lệch không'), or adopt the kit in an existing repo. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
-argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--ci] [--dry-run]"
+description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
+argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--ci] [--dry-run]"
 ---
 
 # docs-kit
 
-Một lệnh để dự án có **đủ docs** và **docs không bị bỏ lại** khi code tiếp. Kit gồm bốn skill cùng plugin:
+One command to give a project a **complete doc set** and to keep **docs from falling behind** as the code moves. The kit is four skills in one plugin:
 
-| Skill | Vai trò ở đây |
+| Skill | Role here |
 |---|---|
-| `docs-kit` (skill này) | Điều phối: chọn mức, tạo bộ docs, viết `.docs-kit.json`, cài cổng |
-| `docs` | Viết / sửa / rà từng doc (CLAUDE.md, README, docs/) — gọi khi cần viết nội dung sâu hoặc tách CLAUDE.md |
-| `code-map` | Bản đồ code tương tác — nguồn sự thật để viết ARCHITECTURE / API mà không phải đọc lại cả repo |
-| `diagram` | Sơ đồ tĩnh cho `docs/diagrams/` |
+| `docs-kit` (this one) | Orchestrates: picks a tier, writes the doc set, writes `.docs-kit.json`, installs the gate |
+| `docs` | Writes / updates / audits individual docs (CLAUDE.md, README, docs/) — call it for deep content or to split a long CLAUDE.md |
+| `code-map` | Interactive code map — the source of truth for ARCHITECTURE / API without re-reading the whole repo |
+| `diagram` | Static diagrams for `docs/diagrams/` |
 
-Scripts (chạy bằng `node`, không cần cài gì): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
-Mẫu: `${CLAUDE_SKILL_DIR}/templates/`. Hook tự chạy của plugin: `hooks/` ở gốc plugin (SessionStart · PostToolUse · Stop).
+Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
+Templates: `${CLAUDE_SKILL_DIR}/templates/`. The plugin's automatic hooks live in `hooks/` at the plugin root (SessionStart · PostToolUse · Stop).
 
-## Nguyên tắc (áp cho mọi chế độ)
+## Principles (every mode)
 
-1. **Viết theo code thật.** Mọi câu trong docs phải kiểm được trong repo. Không biết ⇒ để `{{cần bổ sung: …}}` và liệt kê ở báo cáo cuối, không bịa. Mẫu chỉ là khung: xoá phần không áp dụng, không để lại `{{…}}` khi đã có câu trả lời.
-2. **Không ghi đè docs có sẵn.** Doc đã có (kể cả dưới tên khác — `detect.mjs` báo `existingAs`) ⇒ chỉ bổ sung mục thiếu, giữ nguyên giọng và cấu trúc của repo. Luật của repo (CLAUDE.md, quy trình docs riêng) thắng mẫu của kit.
-3. **Ngôn ngữ:** ngôn ngữ người dùng đang nói (tiếng Việt với người dùng này), trừ khi docs có sẵn của repo dùng ngôn ngữ khác. Code, lệnh, đường dẫn giữ nguyên.
-4. **Số liệu đo, không chép:** số route, số bảng, số file — đếm bằng lệnh rồi mới ghi.
-5. **Hỏi trước khi ghi lần đầu.** Cho người dùng xem kế hoạch file (bảng) và chờ đồng ý — trừ khi họ đã nói "làm luôn". Không commit / push trừ khi được bảo.
-6. Mỗi doc `docs/*` có dòng `> Cập nhật lần cuối: YYYY-MM-DD` (ngày hôm nay).
+1. **Write from the real code.** Every sentence must be checkable in the repo. If you can't verify something, leave `{{TO FILL: …}}` and list it in the final report — never invent. Templates are scaffolding: delete sections that don't apply; don't leave `{{…}}` where you have the answer.
+2. **Never overwrite existing docs.** If a doc exists (even under another name — `detect.mjs` reports `existingAs`), only add the missing sections and keep the repo's voice and structure. The repo's own rules (CLAUDE.md, its docs process) win over the kit's templates.
+3. **Language: English by default.** Use `--lang <code>` or the `language` field of an existing `.docs-kit.json` when given; if the repo's existing docs are clearly in another language, match them and record it in `language`. Templates are English — translate them as you fill them when the language isn't `en`. Code, commands and paths stay verbatim.
+4. **Measure, don't copy:** route counts, table counts, file counts — count with a command, then write.
+5. **Ask before the first write.** Show the file plan (table) and wait for a yes — unless the user already said "just do it". Never commit or push unless asked.
+6. Every doc in `docs/` carries `> Last updated: YYYY-MM-DD` (today), or the equivalent phrase in the configured language (then set `stamp.pattern` to match).
 
-## Chọn chế độ
+## Choose a mode
 
-| Chế độ | Khi nào |
+| Mode | When |
 |---|---|
-| `init` | Repo chưa có bộ docs (không có CLAUDE.md hoặc `docs/` gần như trống) |
-| `adopt` | Repo đã có docs đáng kể — chỉ thêm phần thiếu + cổng, map docs có sẵn vào `.docs-kit.json` |
-| `check` | "docs có lệch không" — chạy cổng, báo và đề xuất sửa |
-| `install-gate` | Chỉ cài / cập nhật cổng (script + git hook + CI) |
-| `tune` | Cổng chặn sai / bỏ sót — chỉnh `rules` trong `.docs-kit.json` |
+| `init` | The repo has no doc set (no CLAUDE.md, or `docs/` is nearly empty) |
+| `adopt` | The repo already has substantial docs — add only what's missing plus the gate, and map existing docs into `.docs-kit.json` |
+| `check` | "Are the docs out of date?" — run the gate, report and fix |
+| `install-gate` | Install / update only the gate (script + git hook + CI) |
+| `tune` | The gate blocks wrongly or misses things — adjust `rules` in `.docs-kit.json` |
 
-Không có tham số ⇒ chạy `detect.mjs`: có `.docs-kit.json` ⇒ `check`; `existingDocs` ≥ 5 hoặc có CLAUDE.md ⇒ `adopt`; còn lại ⇒ `init`. Nói chế độ đã chọn trong một dòng.
+No argument ⇒ run `detect.mjs`: `.docs-kit.json` exists ⇒ `check`; `existingDocs` ≥ 5 or a CLAUDE.md exists ⇒ `adopt`; otherwise ⇒ `init`. State the chosen mode in one line.
 
 ## init / adopt
 
-### 1. Dò
+### 1. Detect
 
-`node ${CLAUDE_SKILL_DIR}/scripts/detect.mjs <root>` — mức đề xuất (small / medium / large), tín hiệu (backend, DB, job nền, giao diện, deploy, dịch vụ ngoài), kế hoạch file, doc đã có. `--tier` của người dùng thắng đề xuất; `full` = large + mọi file mẫu.
+`node ${CLAUDE_SKILL_DIR}/scripts/detect.mjs <root>` — suggested tier (small / medium / large), signals (backend, DB, background jobs, frontend, deploy config, external services), file plan, existing docs. The user's `--tier` wins; `full` = large + every template.
 
-| Mức | File |
+| Tier | Files |
 |---|---|
-| small | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · cổng |
-| medium | + docs/README · ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API nếu có backend · DATA_MODEL nếu có DB · SYSTEM_DESIGN nếu có job nền + backend |
-| large | + SYSTEM_DESIGN · DATABASE_CHANGES (nếu có DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY · CI |
+| small | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
+| medium | + docs/README · ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
+| large | + SYSTEM_DESIGN · DATABASE_CHANGES (with a DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY · CI |
 
-### 2. Kế hoạch → hỏi
+### 2. Plan → ask
 
-Bảng: file · tạo mới / bổ sung / giữ · nguồn nội dung. Thêm 1 dòng mức đã chọn và vì sao. Chờ đồng ý.
+A table: file · create / extend / keep · where its content comes from. One line on the tier and why. Wait for approval.
 
-### 3. Hiểu repo trước khi viết
+### 3. Understand the repo before writing
 
-- Đọc README / manifest / entrypoint / config deploy.
-- Repo > ~50 file code ⇒ dựng bản đồ trước: gọi skill `code-map` (hoặc dùng `codemap/` nếu đã có: `node codemap/query.mjs overview`, `find`, `show`). Dùng nó để liệt kê khối, route, bảng, dịch vụ ngoài — đó là xương sống của ARCHITECTURE / API / SYSTEM_DESIGN.
-- Repo lớn ⇒ chia viết docs cho subagent song song theo file (ARCHITECTURE, API, DATA_MODEL…), mỗi agent nhận: mẫu, nguyên tắc ở trên, đường dẫn bản đồ, danh sách file nguồn liên quan.
+- Read the README, manifests, entry points, deploy config.
+- More than ~50 code files ⇒ build the map first: call the `code-map` skill (or use an existing `codemap/`: `node codemap/query.mjs overview`, `find`, `show`). Use it to list modules, routes, tables and external services — the backbone of ARCHITECTURE / API / SYSTEM_DESIGN.
+- Large repo ⇒ split the writing across parallel subagents by file (ARCHITECTURE, API, DATA_MODEL…). Give each: its template, the principles above, the map location, and the relevant source files.
 
-### 4. Viết docs từ mẫu
+### 4. Write docs from the templates
 
-Mẫu ở `templates/` (cùng đường dẫn đích). Với từng file:
-- **README** — câu đầu trả lời "là gì, cho ai"; bắt đầu nhanh chạy được thật (lệnh lấy từ manifest); bảng biến môi trường lấy từ `.env.example` / code đọc `process.env`.
-- **CLAUDE.md** — ≤ 200 dòng; khối 🧭 bàn giao điền phiên đầu tiên (hôm nay: "khởi tạo docs bằng vibe-kit"); lệnh thật; bảng bản đồ tài liệu chỉ giữ dòng của file có tạo. Repo đã có CLAUDE.md ⇒ chỉ thêm mục còn thiếu (khối bàn giao, quy trình docs, bảng tài liệu), không viết lại.
-- **ARCHITECTURE** — khối thật (thư mục thật), ranh giới thấy được trong import, phân quyền thấy được trong code, 1–3 luồng chính.
-- **API** — mọi route (bản đồ code có danh sách; nếu không: grep định nghĩa route của framework). Đếm tổng và ghi.
-- **DATA_MODEL / DATABASE_CHANGES** — từ file migration / schema; mỗi file migration một dòng trong sổ, trạng thái "chưa rõ đã chạy" nếu không kiểm được.
-- **SYSTEM_DESIGN / RUNBOOK** — từ config deploy, cron, workflow CI, client gọi dịch vụ ngoài.
-- **COMMANDS** — mọi script trong manifest; cột "Ghi?" đọc từ code của script (ghi DB / gọi API ghi ⇒ có).
-- **DECISIONS** — quyết định thấy được (chọn DB, framework, nguyên tắc ghi trong comment); ghi "suy từ code" nếu không có nguồn rõ.
-- **CHANGELOG** — một mục "khởi tạo docs"; repo có lịch sử git ⇒ có thể tóm 5–10 mốc chính dưới `## [trước khi có changelog]`.
+Templates in `templates/` mirror their destination paths. Per file:
+- **README** — the first sentence answers "what is it, for whom"; quick start actually runs (commands from the manifest); the env-var table comes from `.env.example` / code reading `process.env`.
+- **CLAUDE.md** — ≤ 200 lines; fill the handoff block with the first session (today: "docs bootstrapped with vibe-kit"); real commands; keep only the docs-map rows for files you created. Existing CLAUDE.md ⇒ add only the missing sections (handoff block, docs workflow, docs map) — don't rewrite it.
+- **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, 1–3 main flows.
+- **API** — every route (the code map lists them; otherwise grep the framework's route definitions). Count and state the total.
+- **DATA_MODEL / DATABASE_CHANGES** — from migration / schema files; one ledger row per migration, status "unknown whether applied" when you can't verify.
+- **SYSTEM_DESIGN / RUNBOOK** — from deploy config, cron, CI workflows, clients of external services.
+- **COMMANDS** — every script in the manifest; the "Writes?" column comes from the script's code (writes to a DB / calls a write API ⇒ yes).
+- **DECISIONS** — decisions visible in the code (DB, framework, principles stated in comments); mark "inferred from code" when there's no explicit source.
+- **CHANGELOG** — one "docs bootstrapped" entry; with git history you may summarise 5–10 milestones under `## [Before this changelog]`.
 
-### 5. `.docs-kit.json` — bảng ánh xạ
+### 5. `.docs-kit.json` — the mapping
 
-Từ `templates/docs-kit.json`, viết theo thư mục THẬT của repo (đừng để glob mẫu không khớp gì):
-- `code`: mọi thư mục chứa code chạy thật. `ignore`: test, fixture, file sinh tự động.
-- `rules`: mỗi vùng code ⇒ doc phải sửa. Ít nhất: route ⇒ API · migration ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · khối lõi ⇒ ARCHITECTURE. Vùng chỉ giao diện (component dùng chung, style) thường KHÔNG cần rule — đừng biến cổng thành phiền.
-- `always`: `["CHANGELOG.md"]` (bỏ nếu repo không giữ changelog).
-- `stamp.pattern` khớp dòng ngày repo đang dùng (repo có sẵn dòng kiểu khác ⇒ viết regex cho nó).
-- `handoff`: nơi bàn giao (vd `CLAUDE.md (khối 🧭)`).
-- Kiểm nhanh: `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root> --files <một file code mỗi vùng>` phải báo đúng doc cần sửa.
+From `templates/docs-kit.json`, written for the repo's REAL folders (never leave template globs that match nothing):
+- `language`: `en` unless decided otherwise in principle 3.
+- `code`: every folder with code that runs. `ignore`: tests, fixtures, generated files.
+- `rules`: each code area ⇒ the doc it must update. At least: routes ⇒ API · migrations ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · core modules ⇒ ARCHITECTURE. Pure UI areas (shared components, styles) usually need NO rule — don't make the gate a nuisance.
+- `always`: `["CHANGELOG.md"]` (drop it if the repo keeps no changelog).
+- `stamp.pattern` matches the date line the repo actually uses (an existing different line ⇒ write a regex for it).
+- `handoff`: where the handoff lives (e.g. `CLAUDE.md (handoff block)`).
+- Quick check: `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root> --files <one code file per area>` must name the right doc.
 
-### 6. Cài cổng
+### 6. Install the gate
 
-`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci]` — chép `scripts/docs-gate.mjs`, `.githooks/pre-commit`, đặt `core.hooksPath` (nếu repo chưa dùng hook path khác), CI khi `--ci` hoặc mức large. Repo đã có hệ hook riêng (husky, lefthook) ⇒ không đè: thêm dòng `node scripts/docs-gate.mjs --staged` vào hook pre-commit của họ.
+`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci]` — copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath` (unless the repo already uses another hook path), and CI with `--ci` or at the large tier. A repo with its own hook manager (husky, lefthook) ⇒ don't overwrite: add `node scripts/docs-gate.mjs --staged` to their pre-commit hook.
 
-Hook Claude Code chạy sẵn qua plugin — không cần cài vào repo: mở phiên ⇒ nhắc luật; Claude sửa file ⇒ ghi lại; Claude định kết thúc lượt mà docs chưa theo ⇒ chặn một lần với danh sách doc cần sửa. Tắt / chỉ cảnh báo: `"hooks": { "stop": "off" | "warn" }`.
+The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded; Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
 
-### 7. Sơ đồ
+### 7. Diagrams
 
-Mức medium trở lên: gọi skill `diagram` vẽ sơ đồ kiến trúc + 1–3 luồng chính vào `docs/diagrams/`, nhúng link vào ARCHITECTURE.
+Medium tier and up: call the `diagram` skill for an architecture diagram + 1–3 main flows into `docs/diagrams/`, linked from ARCHITECTURE.
 
-### 8. Kiểm và báo
+### 8. Verify and report
 
-1. `node scripts/docs-gate.mjs --files <mọi file vừa tạo>` — không báo link hỏng.
-2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — mọi `{{…}}` còn lại là chỗ thật sự cần người dùng bổ sung.
-3. Báo: bảng file (tạo / bổ sung / bỏ qua) · mức · số route / bảng / khối đã ghi · các chỗ `{{cần bổ sung}}` · cổng đã cài ở đâu · cách tắt. Gợi ý commit (không tự commit).
+1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links.
+2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
+3. Report: file table (created / extended / skipped) · tier · language · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 
-`node scripts/docs-gate.mjs` (repo đã cài) hoặc `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; với nhánh: `--base origin/main`. Trượt ⇒ với từng mục, đọc diff của file code và sửa đúng doc được chỉ (dùng skill `docs` cho nội dung sâu), cập nhật CHANGELOG và dòng ngày, chạy lại tới khi qua. Cổng chỉ bắt "quên sửa"; nghi docs sai nội dung ⇒ đề xuất `/vibe-kit:docs audit`.
+`node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff and update exactly the named doc (use the `docs` skill for deep content), update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`.
 
 ## tune
 
-Đọc lần trượt người dùng than phiền. Chặn sai (thay đổi không cần docs) ⇒ thu hẹp `code` / thêm `ignore` cho rule đó. Bỏ sót ⇒ thêm rule. Chạy lại `docs-gate.mjs --files <ví dụ>` để chứng minh. Ghi thay đổi vào CHANGELOG (mục `Changed`).
+Read the failure the user complains about. False block (change needs no docs) ⇒ narrow `code` / add `ignore` on that rule. Miss ⇒ add a rule. Prove it with `docs-gate.mjs --files <example>`. Record the change in the CHANGELOG (`Changed`).
 
-## Bẫy
+## Pitfalls
 
-- Glob không khớp file nào ⇒ rule chết im lặng. Sau khi viết config, thử mỗi rule bằng một file thật.
-- `core.hooksPath` là cấu hình cục bộ: người clone mới phải chạy `git config core.hooksPath .githooks` (ghi vào README / CONTRIBUTING).
-- Repo nhiều phiên Claude song song: hook Stop chỉ xét file chính phiên đó sửa (log theo `session_id`) nên không bị nhiễu.
-- `DOCS_SKIP` là lối thoát có chủ đích — luôn kèm lý do cụ thể.
+- A glob that matches nothing makes a rule silently dead. After writing the config, test every rule with a real file.
+- `core.hooksPath` is local config: fresh clones must run `git config core.hooksPath .githooks` (say so in README / CONTRIBUTING).
+- Parallel Claude sessions in one repo: the Stop hook only judges files that session edited (logged per `session_id`), so sessions don't block each other.
+- `DOCS_SKIP` is a deliberate escape hatch — always with a specific reason.

@@ -1,17 +1,17 @@
-# Bảo mật
+# Security
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
+> Last updated: {{YYYY-MM-DD}}
 
-## Báo lỗ hổng
+## Reporting a vulnerability
 
-Gửi riêng tới {{email / kênh nội bộ}} — **không** mở issue công khai. Kèm: mô tả, cách tái hiện, ảnh hưởng.
+Send privately to {{email / internal channel}} — do **not** open a public issue. Include: description, steps to reproduce, impact.
 
-## Bí mật và khoá
+## Secrets and keys
 
-- Không commit `.env`, khoá, token. Mẫu biến ở `.env.example` (chỉ tên, không giá trị).
-- {{Nơi lưu bí mật production: Railway / Vercel / Vault …}}
-- {{Cách xoay vòng khoá khi lộ}}
+- Never commit `.env`, keys, or tokens. The variable template is `.env.example` (names only, no values).
+- {{Where production secrets are stored: Railway / Vercel / Vault …}}
+- {{How to rotate keys when leaked}}
 
-## Phân quyền
+## Permissions
 
-- {{Ai được làm gì; tóm tắt — chi tiết ở docs/ARCHITECTURE.md §Phân quyền}}
+- {{Who may do what; summary — details in docs/ARCHITECTURE.md §Permissions}}

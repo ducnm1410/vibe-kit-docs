@@ -1,30 +1,30 @@
-# Mô hình dữ liệu
+# Data model
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> HIỆN TRẠNG dữ liệu. Lịch sử thay đổi ở [DATABASE_CHANGES.md](DATABASE_CHANGES.md).
+> Last updated: {{YYYY-MM-DD}}
+> CURRENT STATE of the data. Change history is in [DATABASE_CHANGES.md](DATABASE_CHANGES.md).
 
-## Sơ đồ quan hệ
+## Relationship diagram
 
 ```mermaid
 erDiagram
-  {{BANG_A}} ||--o{ {{BANG_B}} : "{{quan hệ}}"
+  {{TABLE_A}} ||--o{ {{TABLE_B}} : "{{relationship}}"
 ```
 
-## Bảng
+## Tables
 
-### `{{ten_bang}}`
+### `{{table_name}}`
 
-{{Một câu: bảng giữ gì, ai ghi, ai đọc.}}
+{{One sentence: what the table holds, who writes it, who reads it.}}
 
-| Cột | Kiểu | Ý nghĩa | Ghi chú |
+| Column | Type | Meaning | Notes |
 |---|---|---|---|
-| `id` | {{uuid}} | khoá chính | |
-| `{{cot}}` | {{…}} | {{ý nghĩa nghiệp vụ}} | {{null được? mặc định? FK?}} |
+| `id` | {{uuid}} | primary key | |
+| `{{column}}` | {{…}} | {{business meaning}} | {{nullable? default? FK?}} |
 
-**Index:** {{…}} · **Quyền truy cập (RLS / policy):** {{…}} · **Dữ liệu tham chiếu:** {{…}}
+**Indexes:** {{…}} · **Access control (RLS / policy):** {{…}} · **Reference data:** {{…}}
 
-## Kho phân tích / bảng tổng hợp (nếu có)
+## Analytics store / aggregate tables (if any)
 
-| Bảng / view | Nguồn | Làm mới | Khoá |
+| Table / view | Source | Refresh | Key |
 |---|---|---|---|
 | {{…}} | {{…}} | {{…}} | {{…}} |

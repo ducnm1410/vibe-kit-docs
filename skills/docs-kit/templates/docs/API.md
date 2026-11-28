@@ -1,32 +1,32 @@
 # API
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> MỌI yêu cầu máy chủ nhận. Thêm / sửa / xoá route ⇒ sửa file này cùng commit (cổng docs kiểm).
+> Last updated: {{YYYY-MM-DD}}
+> EVERY request the server accepts. Adding / changing / removing a route ⇒ update this file in the same commit (the docs gate checks).
 
-## Quy ước chung
+## Conventions
 
-- **Gốc:** `{{/api}}` · **Định dạng:** JSON
-- **Xác thực:** {{Bearer token / cookie phiên}} — thiếu ⇒ `401`
-- **Phân quyền:** {{…}} — không đủ quyền ⇒ `403`
-- **Lỗi:** `{ "error": "<mã>", "message": "<câu cho người đọc>" }`
-- **Phân trang:** {{`?limit&cursor`}} · **Giới hạn tần suất:** {{…}}
+- **Base:** `{{/api}}` · **Format:** JSON
+- **Authentication:** {{Bearer token / session cookie}} — missing ⇒ `401`
+- **Authorization:** {{…}} — insufficient permission ⇒ `403`
+- **Errors:** `{ "error": "<code>", "message": "<human-readable sentence>" }`
+- **Pagination:** {{`?limit&cursor`}} · **Rate limit:** {{…}}
 
-## Tổng quan
+## Overview
 
-| Nhóm | Số route | File |
+| Group | Route count | File |
 |---|---|---|
 | {{…}} | {{n}} | `{{api/routes/x.ts}}` |
 
-## {{Nhóm 1}}
+## {{Group 1}}
 
 ### `{{GET}} {{/api/resource}}`
 
-{{Một câu: làm gì cho người gọi. Ghi rõ nếu GHI dữ liệu thật / gọi dịch vụ ngoài.}}
+{{One sentence: what it does for the caller. State clearly if it WRITES real data / calls an external service.}}
 
 | | |
 |---|---|
-| Quyền | {{…}} |
-| Tham số | `{{name}}` ({{kiểu, bắt buộc}}) — {{ý nghĩa}} |
-| Trả về | `{{ shape }}` |
-| Lỗi | `400` {{…}} · `404` {{…}} |
-| Dùng bởi | {{màn / script}} |
+| Permission | {{…}} |
+| Parameters | `{{name}}` ({{type, required}}) — {{meaning}} |
+| Returns | `{{ shape }}` |
+| Errors | `400` {{…}} · `404` {{…}} |
+| Used by | {{screen / script}} |

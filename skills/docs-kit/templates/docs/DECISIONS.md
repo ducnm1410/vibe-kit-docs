@@ -1,8 +1,8 @@
-# Quyết định đã chốt
+# Settled decisions
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Mỗi quyết định một dòng, đánh số tăng dần, không xoá. Lật quyết định ⇒ thêm dòng mới ghi "thay #n", sửa trạng thái dòng cũ.
+> Last updated: {{YYYY-MM-DD}}
+> One decision per row, numbered ascending, never deleted. Reversing a decision ⇒ add a new row saying "replaces #n" and update the old row's status.
 
-| # | Ngày | Quyết định | Vì sao | Thay cho | Trạng thái |
+| # | Date | Decision | Why | Replaces | Status |
 |---|---|---|---|---|---|
-| 1 | {{YYYY-MM-DD}} | {{…}} | {{lý do, số liệu nếu có}} | — | hiệu lực |
+| 1 | {{YYYY-MM-DD}} | {{…}} | {{reason, numbers if any}} | — | in effect |

@@ -1,6 +1,6 @@
 ---
-description: Xuất sơ đồ HTML ra PNG / PDF / SVG
-argument-hint: "<file-html> [png|pdf|svg]"
+description: Export a diagram HTML file to PNG / PDF / SVG
+argument-hint: "<html-file> [png|pdf|svg]"
 ---
 
-Dùng skill `vibe-kit:diagram`. Đọc và làm đúng theo `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/export.md` với tham số: $ARGUMENTS
+Use the `vibe-kit:diagram` skill. Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/export.md` with these arguments: $ARGUMENTS

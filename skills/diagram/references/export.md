@@ -6,7 +6,7 @@ Convert a generated diagram HTML file into a portable `.svg` and/or `.png` next 
 
 Load this file when:
 
-- The user invokes `/vibe-kit:export-diagram <html-file>` (lệnh của plugin, khai báo ở `commands/export-diagram.md` gốc plugin).
+- The user invokes `/vibe-kit:export-diagram <html-file>` (the plugin's command, defined in `commands/export-diagram.md` at the plugin root).
 - The user asks in natural language to export, save, rasterize, convert, or download a diagram in `.svg` or `.png` form. Typical phrasings:
   - "export this as PNG"
   - "save as SVG"

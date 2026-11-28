@@ -1,5 +1,5 @@
-# Nhật ký bàn giao
+# Handoff log
 
-> Các khối ▶ cũ từ CLAUDE.md, chép NGUYÊN VĂN, mới nhất ở trên. Tìm: `grep -n "<từ khoá>" docs/HANDOFF_LOG.md`.
+> Old ▶ blocks from CLAUDE.md, copied VERBATIM, newest on top. Search: `grep -n "<keyword>" docs/HANDOFF_LOG.md`.
 
 <!-- LOG:BEGIN -->

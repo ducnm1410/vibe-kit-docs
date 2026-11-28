@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// docs-gate — cổng "đổi code thì phải sửa docs cùng lúc".
-// Đọc .docs-kit.json ở gốc repo, lấy danh sách file đã đổi, kiểm:
-//   1. rules   — file code khớp `code` ⇒ ít nhất một file trong `docs` cũng phải đổi
-//   2. always  — có file code đổi ⇒ các file `always` (vd CHANGELOG.md) phải đổi
-//   3. stamp   — doc vừa sửa có dòng ngày cập nhật ⇒ ngày đó phải là hôm nay
-//   4. links   — link tương đối trong doc vừa sửa phải trỏ tới file có thật
-// Không phụ thuộc thư viện ngoài. Node ≥ 18.
+// docs-gate — "when code changes, the matching docs must change in the same change set".
+// Reads .docs-kit.json at the repo root, collects changed files, and checks:
+//   1. rules   — a changed file matching `code` ⇒ at least one file in `docs` must also change
+//   2. always  — any code changed ⇒ every `always` file (e.g. CHANGELOG.md) must change
+//   3. stamp   — an edited doc with a "last updated" line ⇒ that date must be today
+//   4. links   — relative links in edited docs must point at files that exist (warning only)
+// No dependencies. Node ≥ 18.
 //
-// Cách gọi:
-//   node docs-gate.mjs                 # file đổi chưa commit (worktree + staged + untracked)
-//   node docs-gate.mjs --staged        # chỉ file đã git add (dùng cho pre-commit)
-//   node docs-gate.mjs --base <ref>    # so với một mốc (dùng cho CI: --base origin/main)
-//   node docs-gate.mjs --files a,b,c   # danh sách file cho sẵn (hook Stop dùng)
-//   node docs-gate.mjs --files-from <path>   # đọc danh sách file, mỗi dòng một file
-//   thêm --json để in kết quả dạng JSON; --root <dir> để chỉ gốc repo.
-// Bỏ qua có lý do: DOCS_SKIP="<lý do>" (hoặc biến đặt ở `skipEnv` trong config).
-// Mã thoát: 0 = qua · 1 = trượt · 2 = không chạy được (thiếu config, không phải repo git…).
+// Usage:
+//   node docs-gate.mjs                 # uncommitted changes (worktree + staged + untracked)
+//   node docs-gate.mjs --staged        # only staged files (pre-commit)
+//   node docs-gate.mjs --base <ref>    # everything since a ref (CI: --base origin/main)
+//   node docs-gate.mjs --files a,b,c   # an explicit list (the Stop hook uses this)
+//   node docs-gate.mjs --files-from <path>   # one path per line
+//   add --json for JSON output; --root <dir> to point at a repo.
+// Skip with a reason: DOCS_SKIP="<reason>" (or the variable named by `skipEnv` in the config).
+// Exit codes: 0 = pass · 1 = fail · 2 = could not run (no config, not a git repo…).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ export const CONFIG_FILE = '.docs-kit.json';
 // ---------- glob ----------
 export function globToRegExp(glob) {
   let g = glob.replace(/\\/g, '/');
-  if (!/[*?{[]/.test(g)) g = g.replace(/\/$/, '') + '{,/**}'; // không wildcard ⇒ file hoặc cả thư mục
+  if (!/[*?{[]/.test(g)) g = g.replace(/\/$/, '') + '{,/**}'; // no wildcard ⇒ the file itself or the whole folder
   let re = '';
   let i = 0;
   let inGroup = 0;
@@ -163,25 +163,24 @@ export function runGate({ root, cfg, files, now = today() }) {
   return { ok: problems.length === 0, problems, warnings, codeChanged: codeChanged.length, docsChanged: docsChanged.length };
 }
 
-export function formatReport(res, { lang = 'vi' } = {}) {
+export function formatReport(res) {
   const out = [];
   if (res.ok) {
-    out.push(`✓ docs-gate: qua (${res.codeChanged} file code đổi · ${res.docsChanged} doc đổi)`);
+    out.push(`✓ docs-gate: passed (${res.codeChanged} code file(s) changed · ${res.docsChanged} doc(s) changed)`);
   } else {
-    out.push(`✗ docs-gate: ${res.problems.length} chỗ docs chưa đi cùng code`);
+    out.push(`✗ docs-gate: ${res.problems.length} place(s) where docs did not follow code`);
     for (const p of res.problems) {
       if (p.kind === 'rule') {
-        out.push(`  • [${p.rule}] đổi ${p.code.join(', ')}${p.more ? ` (+${p.more})` : ''}`);
-        out.push(`      ⇒ phải sửa một trong: ${p.docs.join(' · ')}${p.why ? `  — ${p.why}` : ''}`);
+        out.push(`  • [${p.rule}] changed ${p.code.join(', ')}${p.more ? ` (+${p.more})` : ''}`);
+        out.push(`      ⇒ update one of: ${p.docs.join(' · ')}${p.why ? `  — ${p.why}` : ''}`);
       } else if (p.kind === 'always') {
-        out.push(`  • có code đổi (${p.code.join(', ')}${p.more ? ` +${p.more}` : ''}) ⇒ phải cập nhật ${p.doc}`);
+        out.push(`  • code changed (${p.code.join(', ')}${p.more ? ` +${p.more}` : ''}) ⇒ update ${p.doc}`);
       } else if (p.kind === 'stamp') {
-        out.push(`  • ${p.doc}: dòng ngày cập nhật ghi ${p.found}, phải là ${p.expected}`);
+        out.push(`  • ${p.doc}: "last updated" line says ${p.found}, expected ${p.expected}`);
       }
     }
   }
-  for (const w of res.warnings) out.push(`  ! ${w.doc}: link hỏng → ${w.target}`);
-  void lang;
+  for (const w of res.warnings) out.push(`  ! ${w.doc}: broken link → ${w.target}`);
   return out.join('\n');
 }
 
@@ -207,12 +206,12 @@ function findRoot(start) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const root = args.root ? path.resolve(args.root) : findRoot(process.cwd());
-  if (!root) { console.error('docs-gate: không phải repo git'); process.exit(2); }
+  if (!root) { console.error('docs-gate: not a git repository'); process.exit(2); }
   const cfg = loadConfig(root);
-  if (!cfg) { console.error(`docs-gate: chưa có ${CONFIG_FILE} ở ${root} — chạy /vibe-kit:docs-kit init`); process.exit(2); }
+  if (!cfg) { console.error(`docs-gate: no ${CONFIG_FILE} in ${root} — run /vibe-kit:docs-kit init`); process.exit(2); }
   const skipVar = cfg.skipEnv || 'DOCS_SKIP';
   if (process.env[skipVar]) {
-    const msg = `docs-gate: bỏ qua — ${skipVar}="${process.env[skipVar]}"`;
+    const msg = `docs-gate: skipped — ${skipVar}="${process.env[skipVar]}"`;
     console.log(args.json ? JSON.stringify({ ok: true, skipped: process.env[skipVar] }) : msg);
     process.exit(0);
   }

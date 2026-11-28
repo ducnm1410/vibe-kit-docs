@@ -84,7 +84,7 @@ The codebase root is the argument if one was given, otherwise the current direct
 
    Every node needs a `summary`.
 
-   **Language.** Write every name, label, summary, description, tour note and recent-work note in the user's language: match the language they write to you in (Vietnamese for a user writing in Vietnamese). Paths, method/URL and code identifiers stay as they are.
+   **Language.** Write every name, label, summary, description, tour note and recent-work note in English by default. Use another language only when the repo's `.docs-kit.json` sets `language` (e.g. `"vi"`) or the user explicitly asks for it. Paths, method/URL and code identifiers stay as they are.
 
    **Audience.** The people opening this map are usually the app's owners, often non-technical builders who made it with AI. Unless the user asks for a developer-facing map, leave `"audience"` unset or set it to `"everyone"`, and write every `project.summary`, node `label`/`summary`, and file/route description in plain language (see "Plain language" in references/writing-descriptions.md). Use short labels like "Main server" rather than "Shop API (Flask)". Paths and method/URL stay visible on the cards, so descriptions only need to say what the thing is for. And say what the code does today, not what its names suggest: when a part is mostly placeholders, its summary says so ("Say what it does today" in references/writing-descriptions.md).
 

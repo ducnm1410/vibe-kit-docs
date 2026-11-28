@@ -1,6 +1,6 @@
 ---
-description: Chuyển PlantUML thành sơ đồ cùng skin
+description: Convert PlantUML into a diagram in the current skin
 argument-hint: "<file.puml>"
 ---
 
-Dùng skill `vibe-kit:diagram`. Đọc và làm đúng theo `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/import-plantuml.md` với tham số: $ARGUMENTS
+Use the `vibe-kit:diagram` skill. Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/diagram/references/import-plantuml.md` with these arguments: $ARGUMENTS

@@ -1,16 +1,16 @@
-# Sổ thay đổi cơ sở dữ liệu
+# Database change log
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Mỗi file migration một dòng: nội dung, đã chạy chưa, ở môi trường nào, ai duyệt. Hiện trạng bảng ở [DATA_MODEL.md](DATA_MODEL.md).
+> Last updated: {{YYYY-MM-DD}}
+> One row per migration file: content, whether it has run, in which environment, who approved. Current table state is in [DATA_MODEL.md](DATA_MODEL.md).
 
-## Quy tắc
+## Rules
 
-- Mọi thay đổi DB đi bằng file trong `{{migrations/}}` — không sửa tay trên console mà không có file.
-- Chỉ **cộng thêm** khi có thể; xoá cột / bảng cần dòng trong DECISIONS.
-- {{DB có dùng chung với app khác không? Có môi trường thử không?}}
+- Every DB change goes through a file in `{{migrations/}}` — no hand edits on the console without a file.
+- **Additive** changes only where possible; dropping a column / table needs a row in DECISIONS.
+- {{Is the DB shared with other apps? Is there a test environment?}}
 
-## Sổ
+## Log
 
-| File | Trạng thái | Nội dung |
+| File | Status | Content |
 |---|---|---|
-| `{{YYYYMMDD_ten.sql}}` | ✅ đã chạy {{dd.mm}} ({{ai}}, {{môi trường}}) / ⏳ chưa chạy | {{thêm bảng / cột gì, vì sao}} |
+| `{{YYYYMMDD_name.sql}}` | ✅ run {{dd.mm}} ({{who}}, {{environment}}) / ⏳ not run | {{which table / column added, why}} |

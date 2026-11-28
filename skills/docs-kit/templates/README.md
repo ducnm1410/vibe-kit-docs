@@ -1,44 +1,44 @@
-# {{TEN_DU_AN}}
+# {{PROJECT_NAME}}
 
-{{Một câu: dự án là gì, cho ai, giải quyết việc gì.}}
+{{One sentence: what the project is, for whom, what problem it solves.}}
 
-{{Ảnh chụp màn hình / sơ đồ tổng quan — docs/diagrams/overview.svg nếu có}}
+{{Screenshot / overview diagram — docs/diagrams/overview.svg if available}}
 
-## Tính năng chính
+## Key features
 
-- **{{Tính năng}}** — {{làm được gì cho người dùng}}
+- **{{Feature}}** — {{what it lets the user do}}
 - …
 
-## Bắt đầu nhanh
+## Quick start
 
-**Cần có:** {{Node 20+ / Python 3.12 / Docker …}} · {{tài khoản / khoá cần xin}}
+**Requirements:** {{Node 20+ / Python 3.12 / Docker …}} · {{accounts / keys to request}}
 
 ```bash
 git clone {{REPO_URL}}
-cd {{thư mục}}
-{{lệnh cài deps}}
-cp .env.example .env    # điền giá trị — xem bảng biến môi trường bên dưới
-{{lệnh chạy dev}}       # mở {{http://localhost:PORT}}
+cd {{directory}}
+{{install deps command}}
+cp .env.example .env    # fill in values — see the environment variable table below
+{{run dev command}}     # open {{http://localhost:PORT}}
 ```
 
-## Cấu hình
+## Configuration
 
-| Biến | Bắt buộc | Ý nghĩa |
+| Variable | Required | Meaning |
 |---|---|---|
-| `{{TEN_BIEN}}` | có / không | {{…}} |
+| `{{VARIABLE_NAME}}` | yes / no | {{…}} |
 
-## Cấu trúc thư mục
+## Directory structure
 
 ```
-{{thư mục}}/    {{một dòng mô tả}}
+{{directory}}/    {{one-line description}}
 ```
 
-## Tài liệu
+## Documentation
 
-- [Kiến trúc](docs/ARCHITECTURE.md) · [Thiết kế hệ thống](docs/SYSTEM_DESIGN.md) · [API](docs/API.md) · [Dữ liệu](docs/DATA_MODEL.md)
-- [Vận hành / triển khai](docs/RUNBOOK.md) · [Lệnh](docs/COMMANDS.md) · [Quyết định](docs/DECISIONS.md)
-- [Đóng góp](CONTRIBUTING.md) · [Lịch sử thay đổi](CHANGELOG.md)
+- [Architecture](docs/ARCHITECTURE.md) · [System design](docs/SYSTEM_DESIGN.md) · [API](docs/API.md) · [Data](docs/DATA_MODEL.md)
+- [Operations / deployment](docs/RUNBOOK.md) · [Commands](docs/COMMANDS.md) · [Decisions](docs/DECISIONS.md)
+- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-## Giấy phép
+## License
 
-{{Nội bộ / MIT / …}}
+{{Internal / MIT / …}}

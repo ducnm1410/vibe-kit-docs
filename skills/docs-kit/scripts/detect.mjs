@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dò đặc điểm repo để chọn mức docs và file cần tạo. Chỉ ĐỌC.
+// Inspect a repo to pick a docs tier and the files to create. Read-only.
 // node detect.mjs [root] [--json]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,7 +64,7 @@ if (tier === 'large' || (signals.jobs && signals.backend)) plan.push('docs/SYSTE
 if (tier === 'large' && signals.database) plan.push('docs/DATABASE_CHANGES.md');
 if (tier === 'large') plan.push('docs/EXECUTION_PLAN.md', 'docs/HANDOFF_LOG.md', 'docs/specs/_TEMPLATE.md', 'SECURITY.md', '.github/workflows/docs-gate.yml');
 
-// Doc đã có dưới tên khác vẫn tính là có (vd API_ARCHITECTURE.md ⇔ docs/API.md).
+// A doc that already exists under another name counts (e.g. API_ARCHITECTURE.md ⇔ docs/API.md).
 const ALIASES = {
   'docs/API.md': /^docs\/[^/]*API[^/]*\.md$/i,
   'docs/ARCHITECTURE.md': /^docs\/[^/]*ARCHITECT[^/]*\.md$/i,
@@ -87,14 +87,14 @@ const result = {
 };
 
 if (json) { console.log(JSON.stringify(result, null, 2)); process.exit(0); }
-const yes = (b) => (b ? 'có' : 'không');
+const yes = (b) => (b ? 'yes' : 'no');
 console.log(`Repo: ${root}`);
-console.log(`Mức đề xuất: ${tier}  (${code.length} file code · ${tests.length} file test · ${files.length} file)`);
-console.log(`Backend: ${yes(signals.backend)} · DB: ${yes(signals.database)} · Job nền: ${yes(signals.jobs)} · Giao diện: ${yes(signals.frontend)} · Deploy config: ${yes(signals.deploy)}`);
-if (signals.externalApis.length) console.log(`Dịch vụ ngoài thấy trong code: ${signals.externalApis.join(', ')}`);
-console.log(`Đã có: ${existing.join(', ') || '—'} · docs/*.md: ${existingDocs.length}`);
-console.log('Kế hoạch file:');
+console.log(`Suggested tier: ${tier}  (${code.length} code files · ${tests.length} test files · ${files.length} files)`);
+console.log(`Backend: ${yes(signals.backend)} · DB: ${yes(signals.database)} · Background jobs: ${yes(signals.jobs)} · Frontend: ${yes(signals.frontend)} · Deploy config: ${yes(signals.deploy)}`);
+if (signals.externalApis.length) console.log(`External services seen in code: ${signals.externalApis.join(', ')}`);
+console.log(`Already present: ${existing.join(', ') || '—'} · docs/*.md: ${existingDocs.length}`);
+console.log('File plan:');
 for (const f of result.plan) {
   const eq = result.existingAs[f];
-  console.log(`  ${eq ? '= ' : '+ '}${f}${eq ? `  (đã có${eq !== f ? ` dưới tên ${eq}` : ''} — chỉ bổ sung, không ghi đè)` : ''}`);
+  console.log(`  ${eq ? '= ' : '+ '}${f}${eq ? `  (exists${eq !== f ? ` as ${eq}` : ''} — fill gaps only, never overwrite)` : ''}`);
 }

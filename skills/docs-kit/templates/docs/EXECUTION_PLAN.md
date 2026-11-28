@@ -1,13 +1,13 @@
-# Kế hoạch thực hiện
+# Execution plan
 
-> Cập nhật lần cuối: {{YYYY-MM-DD}}
-> Bảng việc đang chạy. ☐ chưa · ◪ đang · ☑ xong (đã nghiệm thu). Chỉ tick ☑ khi đã chạy lệnh nghiệm thu và dán kết quả.
+> Last updated: {{YYYY-MM-DD}}
+> Table of work in flight. ☐ not started · ◪ in progress · ☑ done (accepted). Tick ☑ only after running the acceptance command and pasting the result.
 
-| Mã | Việc | Spec | Trạng thái | Nghiệm thu |
+| ID | Task | Spec | Status | Acceptance |
 |---|---|---|---|---|
-| {{X-1}} | {{…}} | [specs/…](specs/) | ☐ | `{{lệnh}}` ⇒ {{kết quả mong đợi}} |
+| {{X-1}} | {{…}} | [specs/…](specs/) | ☐ | `{{command}}` ⇒ {{expected result}} |
 
-## Nhật ký lệch kế hoạch
+## Plan-drift log
 
-| Ngày | Việc | Lệch gì | Xử lý |
+| Date | Task | What drifted | Resolution |
 |---|---|---|---|

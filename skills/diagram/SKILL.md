@@ -12,7 +12,7 @@ Create diagrams as self-contained HTML files with inline SVG and an editorial de
 
 Fifty-two visual types (architecture, architecture delta, IT current-state, flowchart, sequence, state, ER, steps, timeline, git graph, swimlane, quadrant, radar, polar, loop, nested, tree, org chart, layers, exploded and plan axonometric, Venn, pyramid, treemap, marimekko, heatmap, bar, waterfall, line, Gantt, scatter, process, medallion, data flow, Sankey, fishbone, Wardley, kanban, journey, service blueprint, deployment, dependency, UML class, story map, DB schema, SBGN, traceability, event modeling, schedule network, and more). Semantic patterns describe behavior; type references describe layout.
 
-**Language:** write all diagram labels, titles and annotations in the user's language (Vietnamese for this user) unless told otherwise. Pick fonts that cover that language's diacritics — see the Vietnamese note in [`references/style-guide.md`](references/style-guide.md) (Geist and Instrument Serif lack some Vietnamese glyphs; fall back to Be Vietnam Pro / Inter).
+**Language:** write all diagram labels, titles and annotations in English by default; use another language only when the repo's `.docs-kit.json` sets `language` or the user asks for it. Pick fonts that cover that language's diacritics — see the Vietnamese note in [`references/style-guide.md`](references/style-guide.md) (Geist and Instrument Serif lack some Vietnamese glyphs; fall back to Be Vietnam Pro / Inter).
 
 ---
 

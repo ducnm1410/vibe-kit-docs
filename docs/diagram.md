@@ -1,37 +1,37 @@
-# diagram: sơ đồ tĩnh cho tài liệu
+# diagram: static diagrams for documentation
 
-> Cập nhật lần cuối: 2026-11-28
+> Last updated: 2026-11-28
 
-Vẽ sơ đồ thành file HTML tự chứa (SVG bên trong), xuất được PNG / SVG / PDF, để nhúng vào docs, README, slide. Khác `code-map`: sơ đồ ở đây vẽ có chủ đích cho người đọc, không tự quét code và không tương tác.
+Draws diagrams as self-contained HTML files (SVG inside) that can be exported to PNG / SVG / PDF, for embedding in docs, READMEs and slides. Unlike `code-map`: diagrams here are drawn on purpose for the reader, do not scan code by themselves, and are not interactive.
 
-## Gọi
+## Calling it
 
 ```
-/vibe-kit:diagram vẽ kiến trúc hệ thống: web → API → Supabase, BigQuery
-/vibe-kit:diagram sequence luồng tạo campaign
-/vibe-kit:export-diagram docs/diagrams/kien-truc.html png
+/vibe-kit:diagram draw the system architecture: web → API → Supabase, BigQuery
+/vibe-kit:diagram sequence diagram of the create-campaign flow
+/vibe-kit:export-diagram docs/diagrams/architecture.html png
 /vibe-kit:import-mermaid docs/flow.mmd
 ```
 
-## Loại sơ đồ
+## Diagram types
 
-Hơn 50 loại, gồm: kiến trúc (và kiến trúc trước/sau) · flowchart · sequence · state machine · ER / schema DB · timeline · Gantt · swimlane · org chart · cây · quadrant · radar · Sankey · Venn · pyramid / funnel · treemap · heatmap · bar / line / scatter / box plot · user journey · service blueprint · deployment · Wardley map · fishbone · kanban · event modeling. Danh sách đầy đủ có trong `skills/diagram/SKILL.md`.
+50+ types, including: architecture (and before/after architecture) · flowchart · sequence · state machine · ER / DB schema · timeline · Gantt · swimlane · org chart · tree · quadrant · radar · Sankey · Venn · pyramid / funnel · treemap · heatmap · bar / line / scatter / box plot · user journey · service blueprint · deployment · Wardley map · fishbone · kanban · event modeling. The full list is in `skills/diagram/SKILL.md`.
 
-## Lệnh đi kèm
+## Companion commands
 
-| Lệnh | Làm gì |
+| Command | What it does |
 |---|---|
-| `/vibe-kit:export-diagram <file.html> [png\|pdf\|svg]` | Xuất ra ảnh / PDF (cần Python 3) |
-| `/vibe-kit:import-drawio` · `import-mermaid` · `import-excalidraw` · `import-plantuml` | Chuyển sơ đồ có sẵn sang cùng skin |
-| `/vibe-kit:diagram-profile [list\|save\|load\|use]` | Quản lý skin (màu, font) |
-| `/vibe-kit:diagram-doctor` | Kiểm cài đặt và skin |
+| `/vibe-kit:export-diagram <file.html> [png\|pdf\|svg]` | Exports to an image / PDF (needs Python 3) |
+| `/vibe-kit:import-drawio` · `import-mermaid` · `import-excalidraw` · `import-plantuml` | Converts an existing diagram to the same skin |
+| `/vibe-kit:diagram-profile [list\|save\|load\|use]` | Manages skins (colors, fonts) |
+| `/vibe-kit:diagram-doctor` | Checks the setup and skins |
 
-## Skin (profile)
+## Skins (profiles)
 
-- Lần đầu dùng ở một dự án, skill hỏi để chỉnh skin (màu thương hiệu, font) thay vì dùng mặc định.
-- Skin lưu ở `~/.vibe-kit/diagram/profiles/<tên>.md`. Dự án chọn skin bằng file `.diagram` ở gốc repo, nội dung `profile: <tên>`.
-- **Tương thích bản cũ:** vẫn đọc file `.diagram-design` và skin cũ ở `~/.diagram-design/profiles/` (chỉ đọc, khi lưu thì ghi vào chỗ mới).
+- The first time it is used in a project, the skill asks you to tune the skin (brand colors, fonts) instead of using the default.
+- Skins are stored at `~/.vibe-kit/diagram/profiles/<name>.md`. A project picks a skin with a `.diagram` file at the repo root containing `profile: <name>`.
+- **Backward compatibility:** it still reads the `.diagram-design` file and old skins in `~/.diagram-design/profiles/` (read-only; saving writes to the new location).
 
-## Tiếng Việt
+## Vietnamese
 
-Nhãn viết bằng ngôn ngữ của bạn. Một số font mặc định (Geist, Instrument Serif) thiếu dấu tiếng Việt, nên skill dùng chuỗi dự phòng Geist → Be Vietnam Pro → Inter. Chi tiết ở `skills/diagram/references/style-guide.md`.
+Labels are written in your language. Some default fonts (Geist, Instrument Serif) lack Vietnamese diacritics, so the skill uses the fallback chain Geist → Be Vietnam Pro → Inter. Details in `skills/diagram/references/style-guide.md`.
