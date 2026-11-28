@@ -21,7 +21,12 @@
 
 ## 3. Data flow
 
-{{Where data comes from → which steps it passes through → where it lives → who reads it. Include a diagram.}}
+{{Where data comes from → which steps it passes through → where it lives → who reads it. Include a Mermaid `flowchart` of the data flow.}}
+
+```mermaid
+flowchart LR
+  SRC[{{Source}}] --> JOB[{{Job / pipeline}}] --> STORE[({{Store}})] --> READ[{{Who reads it}}]
+```
 
 ## 4. Background jobs and schedules
 

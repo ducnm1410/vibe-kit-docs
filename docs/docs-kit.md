@@ -2,7 +2,7 @@
 
 > Last updated: 2026-11-28
 
-`/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
+`/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
 ## Modes
 
@@ -22,7 +22,7 @@
 4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
 5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.
 6. **Install the gate:** git hook (+ CI at the large tier or with `--ci`).
-7. **Diagrams** (medium and up): architecture + 1–3 main flows into `docs/diagrams/`.
+7. **Diagrams**: Mermaid blocks inside the docs (modules in ARCHITECTURE, data flow in SYSTEM_DESIGN, tables in DATA_MODEL). No image files unless you ask; `--no-diagrams` skips them.
 8. **Verify and report:** gate passes, no broken links; lists the remaining `{{…}}` spots you need to fill in. The skill **does not commit by itself**.
 
 ## Rules the skill always follows

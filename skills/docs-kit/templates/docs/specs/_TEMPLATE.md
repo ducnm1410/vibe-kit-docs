@@ -14,7 +14,7 @@
 
 ## 3. Design
 
-{{Flow, data, API, screens. Diagram if needed.}}
+{{Flow, data, API, screens. Mermaid diagram if it helps.}}
 
 ## 4. Data changes
 

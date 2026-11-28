@@ -2,7 +2,7 @@
 
 {{One sentence: what the project is, for whom, what problem it solves.}}
 
-{{Screenshot / overview diagram — docs/diagrams/overview.svg if available}}
+{{Screenshot, or a short Mermaid diagram of how the parts fit together}}
 
 ## Key features
 

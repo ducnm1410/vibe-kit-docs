@@ -1,7 +1,7 @@
 ---
 name: docs-kit
 description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
-argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--ci] [--dry-run]"
+argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci] [--dry-run]"
 ---
 
 # docs-kit
@@ -13,7 +13,7 @@ One command to give a project a **complete doc set** and to keep **docs from fal
 | `docs-kit` (this one) | Orchestrates: picks a tier, writes the doc set, writes `.docs-kit.json`, installs the gate |
 | `docs` | Writes / updates / audits individual docs (CLAUDE.md, README, docs/) — call it for deep content or to split a long CLAUDE.md |
 | `code-map` | Interactive code map — the source of truth for ARCHITECTURE / API without re-reading the whole repo |
-| `diagram` | Static diagrams for `docs/diagrams/` |
+| `diagram` | Polished static diagrams (HTML/SVG/PNG) — only when the user asks for one |
 
 Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
 Templates: `${CLAUDE_SKILL_DIR}/templates/`. The plugin's automatic hooks live in `hooks/` at the plugin root (SessionStart · PostToolUse · Stop).
@@ -91,9 +91,12 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 
 The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded; Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
 
-### 7. Diagrams
+### 7. Diagrams — Mermaid by default
 
-Medium tier and up: call the `diagram` skill for an architecture diagram + 1–3 main flows into `docs/diagrams/`, linked from ARCHITECTURE.
+Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the modules in ARCHITECTURE, a data-flow `flowchart` in SYSTEM_DESIGN, an `erDiagram` in DATA_MODEL, a `sequenceDiagram` only for a flow that is hard to follow in text). They are plain text, render on GitHub and in most editors, and get updated like any other line, so they stay correct.
+- Keep each diagram small (≈ 5–15 nodes) and built from real names in the code.
+- Do **not** create `docs/diagrams/` or SVG/PNG files unless the user asks for a polished diagram (for slides, a report, a README hero) — then use the `diagram` skill. Image files don't update with the code and drift.
+- `--no-diagrams` ⇒ skip diagrams entirely.
 
 ### 8. Verify and report
 

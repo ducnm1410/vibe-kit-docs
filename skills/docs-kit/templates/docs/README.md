@@ -16,6 +16,7 @@
 | [EXECUTION_PLAN.md](EXECUTION_PLAN.md) | What is in progress, how far along | Starting / finishing a task |
 | [HANDOFF_LOG.md](HANDOFF_LOG.md) | What earlier sessions did | Every handoff |
 | [specs/](specs/) | Detailed design for each big task | Before coding a big task |
-| [diagrams/](diagrams/) | Diagrams of the main flows | Changing a flow that has a diagram |
 
 Interactive code map: `codemap/` (run `/vibe-kit:code-map`, not committed).
+
+Diagrams live inside the docs as Mermaid blocks (rendered by GitHub and most editors), next to the text they illustrate.

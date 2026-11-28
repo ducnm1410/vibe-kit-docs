@@ -31,7 +31,6 @@
 | `EXECUTION_PLAN.md` | What is in progress and how far; tick ☑ only after acceptance | Work starts / finishes | large |
 | `HANDOFF_LOG.md` | Old handoff blocks, newest on top | Every session (copy the old block from CLAUDE.md) | large |
 | `specs/` | Design for each big piece of work, before coding | Before big work; when reality diverges | large |
-| `diagrams/` | Diagrams of the main flows (`diagram` skill) | A flow that has a diagram changes | medium+ |
 
 ## Two pairs that get confused
 
@@ -41,3 +40,7 @@
 ## Principle for adding files
 
 Add a doc only when, without it, a person (or an AI) would get things wrong. A doc nobody reads drifts from the code and does more harm than having none.
+
+## Diagrams
+
+Diagrams are Mermaid blocks inside the docs above, not separate image files: they render on GitHub and in most editors and are edited like text, so they stay in step with the code. Use the `diagram` skill only when you need a polished picture for slides, a report or a README hero.

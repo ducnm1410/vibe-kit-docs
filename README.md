@@ -4,7 +4,7 @@ A Claude Code plugin that gives **every project a full set of docs, and keeps th
 
 One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Last updated: 2026-11-28 · Version 0.2.0 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-11-28 · Version 0.2.1 · [Changelog](CHANGELOG.md)
 
 ## What's in the plugin
 
@@ -13,7 +13,7 @@ One command builds the whole doc set for a repo (README, CLAUDE.md, architecture
 | **docs-kit** | `/vibe-kit:docs-kit` | Sets up the doc set for the repo's size, writes the code ⇒ docs mapping table (`.docs-kit.json`), installs the check gate into git and CI |
 | **docs** | `/vibe-kit:docs` | Writes, updates and audits individual docs: CLAUDE.md, README, `docs/`; splits an overly long CLAUDE.md; finds docs that drifted from the code |
 | **code-map** | `/vibe-kit:code-map` | Interactive code map: every block, file and route with a name and description, linked by imports and HTTP requests; Q&A on the map |
-| **diagram** | `/vibe-kit:diagram` | Static HTML/SVG diagrams for docs and slides: architecture, flows, sequence, ER, timelines… 50+ types |
+| **diagram** | `/vibe-kit:diagram` | On request only: polished HTML/SVG/PNG diagrams for slides, reports, a README hero — 50+ types. Everyday docs use Mermaid blocks instead |
 
 | Hook (runs automatically, no call needed) | When | What it does |
 |---|---|---|

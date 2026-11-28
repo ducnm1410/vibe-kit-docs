@@ -2,6 +2,11 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.2.1] - 2026-11-28
+
+### Changed
+- docs-kit draws diagrams as Mermaid blocks inside the docs by default (modules in ARCHITECTURE, data flow in SYSTEM_DESIGN, tables in DATA_MODEL) instead of SVG files in `docs/diagrams/`; image diagrams only when asked (`diagram` skill). New flag `--no-diagrams`.
+
 ## [0.2.0] - 2026-11-28
 
 ### Changed

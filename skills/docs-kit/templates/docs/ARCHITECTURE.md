@@ -15,7 +15,7 @@
 
 ## 3. Block diagram
 
-{{Diagram: docs/diagrams/architecture.svg (drawn with /vibe-kit:diagram) or Mermaid.}}
+{{Mermaid diagram of the real modules. Keep it small enough to stay correct.}}
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ flowchart LR
 
 ## 6. Main flows
 
-{{Each flow 3–7 steps, from the user action to the final effect. Detailed flows → docs/diagrams/.}}
+{{Each flow 3–7 steps, from the user action to the final effect. Add a Mermaid `sequenceDiagram` or `flowchart` under a flow only when the steps are hard to follow in text.}}
 
 ### 6.1 {{Flow name}}
 
