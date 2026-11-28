@@ -2,7 +2,7 @@
 
 > Last updated: 2026-11-28
 
-`/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
+`/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
 ## Modes
 
@@ -18,7 +18,7 @@
 
 1. **Scan the repo:** `detect.mjs` counts code / test files, finds the backend, DB, background jobs, UI, deploy config, external services, existing docs, then proposes a tier.
 2. **Plan:** prints a file table (create / extend / keep) and **waits for your approval**.
-3. **Understand the repo:** reads the README, manifests, entry points. For large repos, builds a map with `code-map` to get the list of blocks, routes, tables.
+3. **Build the code map** (always, unless `--no-map`): runs `code-map` — or refreshes an existing `codemap/` / legacy `floorplan/` — and opens it. The docs are written from it.
 4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
 5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.
 6. **Install the gate:** git pre-push hook always (whole-branch check, all worktrees); CI only when the repo already uses GitHub Actions (`--ci` / `--no-ci` override). Stop hook defaults to `block`. None of these are asked — they're listed in the final report with how to change them.

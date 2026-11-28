@@ -2,6 +2,11 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.3.2] - 2026-11-28
+
+### Changed
+- `docs-kit init` / `adopt` now **always** build the code map (or refresh an existing `codemap/` / legacy `floorplan/`) and report its URL and Health findings; it was only a suggestion before and was often skipped. New flag `--no-map`.
+
 ## [0.3.1] - 2026-11-28
 
 ### Added

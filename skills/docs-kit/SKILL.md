@@ -1,7 +1,7 @@
 ---
 name: docs-kit
 description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
-argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
+argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
 ---
 
 # docs-kit
@@ -12,7 +12,7 @@ One command to give a project a **complete doc set** and to keep **docs from fal
 |---|---|
 | `docs-kit` (this one) | Orchestrates: picks a tier, writes the doc set, writes `.docs-kit.json`, installs the gate |
 | `docs` | Writes / updates / audits individual docs (CLAUDE.md, README, docs/) — call it for deep content or to split a long CLAUDE.md |
-| `code-map` | Interactive code map — the source of truth for ARCHITECTURE / API without re-reading the whole repo |
+| `code-map` | Interactive code map — always built (or refreshed) by init / adopt; the source of truth for ARCHITECTURE / API |
 | `diagram` | Polished static diagrams (HTML/SVG/PNG) — only when the user asks for one |
 
 Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
@@ -61,11 +61,16 @@ No argument ⇒ run `detect.mjs`: `.docs-kit.json` exists ⇒ `check`; `existing
 
 A table: file · create / extend / keep · where its content comes from. One line on the tier and why. Wait for approval.
 
-### 3. Understand the repo before writing
+### 3. Build the code map — always (unless `--no-map`)
 
-- Read the README, manifests, entry points, deploy config.
-- More than ~50 code files ⇒ build the map first: call the `code-map` skill (or use an existing `codemap/`: `node codemap/query.mjs overview`, `find`, `show`). Use it to list modules, routes, tables and external services — the backbone of ARCHITECTURE / API / SYSTEM_DESIGN.
-- Large repo ⇒ split the writing across parallel subagents by file (ARCHITECTURE, API, DATA_MODEL…). Give each: its template, the principles above, the map location, and the relevant source files.
+This step is **not optional**: init and adopt always produce a code map, because it is both what the docs are written from and something the user keeps using afterwards.
+- `codemap/` (or a legacy `floorplan/`, which `code-map` migrates) already exists ⇒ refresh it: follow the `code-map` skill's refresh workflow.
+- Otherwise ⇒ run the full `code-map` skill workflow now (scan → architecture.json → build → describe every file and route → open). On large repos split the describe step across parallel subagents as that skill says.
+- Then use it as the backbone of the docs: `node codemap/query.mjs overview`, `find`, `show` to list modules, routes, tables and external services for ARCHITECTURE / API / SYSTEM_DESIGN / DATA_MODEL.
+- `codemap/` stays out of git (it ignores itself). Its Health findings (secrets in code, open tables, public endpoints) go into the final report.
+- Skip only with `--no-map` or when the user says so; then read README, manifests, entry points and 1–2 files per area instead.
+
+Also read the README, manifests, entry points and deploy config. Large repo ⇒ split the doc writing across parallel subagents by file (ARCHITECTURE, API, DATA_MODEL…); give each its template, the principles above, the code map, and the relevant source files.
 
 ### 4. Write docs from the templates
 
@@ -108,7 +113,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links.
 2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
-3. Report: file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, git pre-push hook on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
+3. Report: the code map URL (and its high-severity Health items) · file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, git pre-push hook on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 
