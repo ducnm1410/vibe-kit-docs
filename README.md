@@ -4,7 +4,7 @@ A Claude Code plugin that gives **every project a full set of docs, and keeps th
 
 One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Last updated: 2026-11-28 · Version 0.2.1 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-11-28 · Version 0.2.2 · [Changelog](CHANGELOG.md)
 
 ## What's in the plugin
 
@@ -63,7 +63,7 @@ You don't need to remember the commands: plain language works too ("set up docs 
 |---|---|---|
 | **small** | < 60 code files, one block | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
 | **medium** | 2+ blocks (backend + DB…) or > 60 files | + ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · docs rules for Claude · git hook · API (if there is a backend) · DATA_MODEL (if there is a DB) |
-| **large** | > 400 files, or backend + DB + background jobs + deploy | + SYSTEM_DESIGN · DATABASE_CHANGES · EXECUTION_PLAN · HANDOFF_LOG · specs · SECURITY · CI |
+| **large** | > 400 files, or backend + DB + background jobs + deploy | + SYSTEM_DESIGN · DATABASE_CHANGES · EXECUTION_PLAN · HANDOFF_LOG · specs · SECURITY |
 
 What question each doc answers and when to update it: [docs/doc-set.md](docs/doc-set.md).
 
@@ -74,7 +74,7 @@ Four layers, from soft to hard:
 1. **Rules in CLAUDE.md**: Claude reads them every turn.
 2. **Claude Code hooks** (this plugin): block Claude from ending its turn while the docs have not followed.
 3. **Git pre-commit** (`.githooks/pre-commit`): also stops people who code by hand.
-4. **CI** (`.github/workflows/docs-gate.yml`): the last net on push / opening a PR.
+4. **CI** (`.github/workflows/docs-gate.yml`): the last net on push / opening a PR — added automatically only when the repo already uses GitHub Actions.
 
 All four read the same `.docs-kit.json` table. The gate only catches **forgotten** doc updates; to catch docs whose **content is wrong**, run `/vibe-kit:docs audit` periodically. Details: [docs/docs-gate.md](docs/docs-gate.md) · [docs/configuration.md](docs/configuration.md) · [docs/hooks.md](docs/hooks.md).
 

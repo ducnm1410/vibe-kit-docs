@@ -1,7 +1,7 @@
 ---
 name: docs-kit
 description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
-argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci] [--dry-run]"
+argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
 ---
 
 # docs-kit
@@ -24,7 +24,12 @@ Templates: `${CLAUDE_SKILL_DIR}/templates/`. The plugin's automatic hooks live i
 2. **Never overwrite existing docs.** If a doc exists (even under another name — `detect.mjs` reports `existingAs`), only add the missing sections and keep the repo's voice and structure. The repo's own rules (CLAUDE.md, its docs process) win over the kit's templates.
 3. **Language: English by default.** Use `--lang <code>` or the `language` field of an existing `.docs-kit.json` when given; if the repo's existing docs are clearly in another language, match them and record it in `language`. Templates are English — translate them as you fill them when the language isn't `en`. Code, commands and paths stay verbatim.
 4. **Measure, don't copy:** route counts, table counts, file counts — count with a command, then write.
-5. **Ask before the first write.** Show the file plan (table) and wait for a yes — unless the user already said "just do it". Never commit or push unless asked.
+5. **Ask once, only about the file plan.** Show the file plan (table) and wait for a yes — unless the user already said "just do it". Do **not** ask about technical settings; apply these defaults and list them in the report with how to change each:
+   - Stop hook: `"hooks": { "stop": "block" }` (it only judges files the session edited, so legacy drift never blocks).
+   - Git pre-commit: installed.
+   - CI: added only if the repo already has GitHub Actions workflows (`detect.mjs` → `signals.githubActions`); otherwise skipped. `--ci` / `--no-ci` override.
+   - Link problems found while writing are fixed, not reported as warnings to the user.
+   Never commit or push unless asked.
 6. Every doc in `docs/` carries `> Last updated: YYYY-MM-DD` (today), or the equivalent phrase in the configured language (then set `stamp.pattern` to match).
 
 ## Choose a mode
@@ -49,7 +54,8 @@ No argument ⇒ run `detect.mjs`: `.docs-kit.json` exists ⇒ `check`; `existing
 |---|---|
 | small | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
 | medium | + docs/README · ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
-| large | + SYSTEM_DESIGN · DATABASE_CHANGES (with a DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY · CI |
+| large | + SYSTEM_DESIGN · DATABASE_CHANGES (with a DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY |
+| any tier | + CI workflow, only when the repo already uses GitHub Actions |
 
 ### 2. Plan → ask
 
@@ -87,7 +93,7 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 
 ### 6. Install the gate
 
-`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci]` — copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath` (unless the repo already uses another hook path), and CI with `--ci` or at the large tier. A repo with its own hook manager (husky, lefthook) ⇒ don't overwrite: add `node scripts/docs-gate.mjs --staged` to their pre-commit hook.
+`node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci]` — copies `scripts/docs-gate.mjs`, `.githooks/pre-commit`, sets `core.hooksPath` (unless the repo already uses another hook path). Pass `--ci` when the plan includes `.github/workflows/docs-gate.yml` (repo already on GitHub Actions, or the user passed `--ci`), never otherwise. A repo with its own hook manager (husky, lefthook) ⇒ don't overwrite: add `node scripts/docs-gate.mjs --staged` to their pre-commit hook.
 
 The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded; Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
 
@@ -102,7 +108,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links.
 2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
-3. Report: file table (created / extended / skipped) · tier · language · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
+3. Report: file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, pre-commit on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 

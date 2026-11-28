@@ -2,6 +2,12 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.2.2] - 2026-11-28
+
+### Changed
+- Setup asks only one question — approve the file plan. Technical settings use defaults and are listed in the final report: Stop hook `block`, git pre-commit on, CI added only when the repo already uses GitHub Actions (`--ci` / `--no-ci` override).
+- `detect.mjs` reports `signals.githubActions` and plans the CI workflow only for repos that already have workflows.
+
 ## [0.2.1] - 2026-11-28
 
 ### Changed

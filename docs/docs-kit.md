@@ -21,7 +21,7 @@
 3. **Understand the repo:** reads the README, manifests, entry points. For large repos, builds a map with `code-map` to get the list of blocks, routes, tables.
 4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
 5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.
-6. **Install the gate:** git hook (+ CI at the large tier or with `--ci`).
+6. **Install the gate:** git pre-commit always; CI only when the repo already uses GitHub Actions (`--ci` / `--no-ci` override). Stop hook defaults to `block`. None of these are asked — they're listed in the final report with how to change them.
 7. **Diagrams**: Mermaid blocks inside the docs (modules in ARCHITECTURE, data flow in SYSTEM_DESIGN, tables in DATA_MODEL). No image files unless you ask; `--no-diagrams` skips them.
 8. **Verify and report:** gate passes, no broken links; lists the remaining `{{…}}` spots you need to fill in. The skill **does not commit by itself**.
 

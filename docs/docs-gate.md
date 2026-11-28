@@ -44,4 +44,6 @@ Use it for changes that really do not affect behavior. The reason is printed to 
 
 ## CI
 
+`docs-kit` adds this workflow automatically only when the repo already has GitHub Actions workflows; otherwise it's skipped (no new CI is introduced). Add it later with `install-gate --ci`.
+
 `.github/workflows/docs-gate.yml` runs when a PR is opened and on pushes to `main`: it fetches full history and compares against the PR base (or the commit before the push). To change the main branch, edit `branches` in the file.

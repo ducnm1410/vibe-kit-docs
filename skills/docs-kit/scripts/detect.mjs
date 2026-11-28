@@ -36,7 +36,9 @@ const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|rb|php|cs|swift|vue|svel
 const code = files.filter((f) => CODE.test(f) && !/(^|\/)(node_modules|dist|build|vendor)\//.test(f));
 const tests = code.filter((f) => /(\.test\.|\.spec\.|(^|\/)tests?\/|__tests__)/.test(f));
 
+const githubActions = has(/^\.github\/workflows\/.+\.ya?ml$/).filter((f) => !/docs-gate\.ya?ml$/.test(f)).length > 0;
 const signals = {
+  githubActions,
   backend: has(/(^|\/)(api|server|routes|controllers|handlers)\//).length > 0 || anyDep('express', 'fastify', 'koa', '@nestjs', 'hono', 'next') || has(/(app|main|server)\.(py|go)$/).length > 0,
   database: has(/(^|\/)(migrations|supabase|prisma|drizzle|db|sql)\//).length > 0 || has(/\.sql$/).length > 0 || anyDep('@supabase/supabase-js', 'prisma', '@prisma/client', 'drizzle-orm', 'pg', 'mysql2', 'mongoose', 'typeorm', 'sequelize', 'knex'),
   jobs: has(/(^|\/)(jobs|workers|cron|pipeline|queues?)\//).length > 0 || anyDep('node-cron', 'bullmq', 'bull', 'agenda', 'celery') || has(/railway.*cron|cron.*\.json$/i).length > 0,
@@ -62,7 +64,9 @@ if (signals.database) plan.push('docs/DATA_MODEL.md');
 if (signals.deploy || tier !== 'small') plan.push('docs/RUNBOOK.md');
 if (tier === 'large' || (signals.jobs && signals.backend)) plan.push('docs/SYSTEM_DESIGN.md');
 if (tier === 'large' && signals.database) plan.push('docs/DATABASE_CHANGES.md');
-if (tier === 'large') plan.push('docs/EXECUTION_PLAN.md', 'docs/HANDOFF_LOG.md', 'docs/specs/_TEMPLATE.md', 'SECURITY.md', '.github/workflows/docs-gate.yml');
+if (tier === 'large') plan.push('docs/EXECUTION_PLAN.md', 'docs/HANDOFF_LOG.md', 'docs/specs/_TEMPLATE.md', 'SECURITY.md');
+// CI only where the repo already runs GitHub Actions — never introduce CI to a repo that has none.
+if (githubActions) plan.push('.github/workflows/docs-gate.yml');
 
 // A doc that already exists under another name counts (e.g. API_ARCHITECTURE.md ⇔ docs/API.md).
 const ALIASES = {
@@ -90,6 +94,7 @@ if (json) { console.log(JSON.stringify(result, null, 2)); process.exit(0); }
 const yes = (b) => (b ? 'yes' : 'no');
 console.log(`Repo: ${root}`);
 console.log(`Suggested tier: ${tier}  (${code.length} code files · ${tests.length} test files · ${files.length} files)`);
+console.log(`GitHub Actions: ${yes(githubActions)} ⇒ docs-gate CI ${githubActions ? 'will be added' : 'skipped (add later with install-gate --ci)'}`);
 console.log(`Backend: ${yes(signals.backend)} · DB: ${yes(signals.database)} · Background jobs: ${yes(signals.jobs)} · Frontend: ${yes(signals.frontend)} · Deploy config: ${yes(signals.deploy)}`);
 if (signals.externalApis.length) console.log(`External services seen in code: ${signals.externalApis.join(', ')}`);
 console.log(`Already present: ${existing.join(', ') || '—'} · docs/*.md: ${existingDocs.length}`);
