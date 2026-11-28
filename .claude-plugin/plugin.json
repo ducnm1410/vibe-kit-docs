@@ -1,0 +1,10 @@
+{
+  "name": "vibe-kit",
+  "version": "0.1.0",
+  "description": "Bộ đồ nghề docs cho mọi dự án: khởi tạo đủ bộ tài liệu, giữ docs đi cùng code bằng hook + cổng kiểm tra, bản đồ code tương tác và sơ đồ tĩnh.",
+  "author": { "name": "ducnm1410" },
+  "homepage": "https://github.com/ducnm1410/vibe-kit",
+  "repository": "https://github.com/ducnm1410/vibe-kit",
+  "license": "UNLICENSED",
+  "keywords": ["docs", "documentation", "claude-md", "code-map", "diagram", "hooks", "docs-gate"]
+}

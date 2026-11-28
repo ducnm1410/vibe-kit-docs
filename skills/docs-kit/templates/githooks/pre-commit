@@ -1,0 +1,6 @@
+#!/bin/sh
+# vibe-kit: chặn commit khi code đổi mà docs chưa theo. Bỏ qua có lý do: DOCS_SKIP="<lý do>" git commit …
+# Cài: git config core.hooksPath .githooks
+command -v node >/dev/null 2>&1 || { echo "docs-gate: không thấy node — bỏ qua"; exit 0; }
+[ -f scripts/docs-gate.mjs ] || exit 0
+node scripts/docs-gate.mjs --staged

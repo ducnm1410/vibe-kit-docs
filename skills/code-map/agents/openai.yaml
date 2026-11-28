@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Map"
+  short_description: "Draw an interactive, plain-language map of this codebase"
+  default_prompt: "Use $code-map to draw a code map of this codebase, or update the existing one, and open it."

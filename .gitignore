@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+codemap/
+**/__pycache__/
+*.pyc

@@ -1,0 +1,12 @@
+{
+  "name": "vibe-kit",
+  "private": true,
+  "description": "Claude Code plugin vibe-kit. Không có dependency: file này chỉ để chạy test.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test skills/docs-kit/scripts/*.test.mjs tests/*.test.mjs && cd skills/code-map && node --test tests/*.test.mjs",
+    "check": "node tools/check.mjs"
+  }
+}
