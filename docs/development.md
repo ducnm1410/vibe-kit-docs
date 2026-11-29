@@ -25,6 +25,8 @@ npm test          # docs gate + hook + code-map tests
 npm run check     # manifest · skill names · links · no leftover upstream branding
 ```
 
+CI runs the same two commands on every push to `main` and every pull request, on Linux, macOS and Windows (`.github/workflows/test.yml`).
+
 Both must pass before bumping the version. No `npm install` is needed because the repo has no dependencies.
 
 ## Trying it locally before release

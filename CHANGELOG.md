@@ -9,7 +9,10 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 - **Ask from the code map with any agent or model.** New engines in `serve.mjs`: Gemini CLI, Qwen Code and Cursor (each in its read-only mode); `--agent-cmd` for any other agent CLI (prompt on stdin, answer on stdout); `--api-base` + `--model` for any OpenAI-compatible API (OpenAI, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio…), with read-only tools the server runs itself and never on secret files.
 - `node codemap/query.mjs status`: any agent can check whether the map is current; a map behind HEAD starts its background refresh.
 
+- CI for the kit itself (`.github/workflows/test.yml`): `npm test` and `npm run check` on Linux, macOS and Windows.
+
 ### Changed
+- `code-map` and `diagram` SKILL.md are about a quarter shorter: the blueprint steps, asking / publishing / sharing, and the 52-type guide moved to `references/` (`blueprint.md`, `after-build.md`, `visual-types.md`) and load only when needed.
 - The session-start notes live in `hooks/context.mjs`, shared by the Claude Code hook and `agent-hook.mjs`; outside Claude Code they name skills instead of slash commands.
 
 ## [0.5.0] - 2026-11-29
