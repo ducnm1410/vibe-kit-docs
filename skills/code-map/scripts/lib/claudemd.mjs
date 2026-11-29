@@ -28,6 +28,7 @@ function block(rel) {
 - \`node ${rel}/query.mjs show <file path | module id | "GET /path">\`: what it is, what it uses, what uses it
 - \`node ${rel}/query.mjs path <from> <to>\`: how two things connect
 - \`node ${rel}/query.mjs overview\`: the whole system at a glance
+- \`node ${rel}/query.mjs status\`: whether the map is behind the code (it then refreshes itself in the background) and what is left to describe
 
 The map can lag behind recent edits, so confirm in the code before changing anything. Open it with \`node ${rel}/serve.mjs\`. After big changes, update it with the code map skill (the user can just ask to "update the code map"; only changed files are re-read).
 ${END}`;

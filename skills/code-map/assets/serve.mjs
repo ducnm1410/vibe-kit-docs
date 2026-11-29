@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// codemap/serve.mjs: serve this map locally and answer questions about the codebase through the
-// Claude Code CLI or Codex. Written by build.mjs; needs only Node 18+ and a signed-in `claude` or `codex`.
+// codemap/serve.mjs: serve this map locally and answer questions about the codebase through an agent CLI
+// (Claude Code, Codex, Gemini CLI, Qwen Code, Cursor, or any other with --agent-cmd) or any model behind an
+// OpenAI-compatible API (--api-base). Written by build.mjs; needs only Node 18+.
 //
-// usage: node codemap/serve.mjs [--port 4378] [--engine claude|codex] [--model <model>] [--claude <path>] [--codex <path>]
+// usage: node codemap/serve.mjs [--port 4378] [--engine claude|codex|gemini|qwen|cursor|custom|api] [--agent-cmd "<cmd>"] [--api-base <url>] [--model <model>] [--claude <path>] [--codex <path>]
 //                                 [--editor <name or link>] [--no-open] [--idle-exit <minutes>]
 //        node codemap/serve.mjs --stop
 //        node codemap/serve.mjs --export [<file>] [--include flows,notes,recent,health]   (a copy to share; default flows,notes)
@@ -126,8 +127,8 @@ function resolveCli(candidates, npmEntry) {
     if (/\.(m?js)$/i.test(c)) return { cmd: process.execPath, args: [c], path: c };
     if (/\.(cmd|bat|ps1)$/i.test(c) || (process.platform === 'win32' && !path.extname(c))) {
       // npm shim: run its JS entry point with node directly (spawning .cmd files needs a shell)
-      const cli = path.join(path.dirname(c), 'node_modules', ...npmEntry);
-      if (fs.existsSync(cli)) return { cmd: process.execPath, args: [cli], path: c };
+      const cli = npmEntry.length ? path.join(path.dirname(c), 'node_modules', ...npmEntry) : null;
+      if (cli && fs.existsSync(cli)) return { cmd: process.execPath, args: [cli], path: c };
       const exe = c.replace(/\.(cmd|bat|ps1)$/i, '.exe');
       if (exe !== c && fs.existsSync(exe)) return { cmd: exe, args: [], path: exe };
       // newer npm installs ship a real program inside the package (bin/claude.exe) and no JS entry point; the shim beside it can't be spawned
@@ -170,12 +171,57 @@ const ENGINES = {
     find: () => resolveCli(given('codex') || [...which('codex'), ...codexApp()], ['@openai', 'codex', 'bin', 'codex.js']),
     run: codexRun,
   },
+  // Gemini CLI, Qwen Code and Cursor's CLI: one run per question in their read-only plan / ask mode, JSON out
+  gemini: {
+    name: 'Gemini CLI', site: 'https://geminicli.com/docs/cli/headless/', structured: false,
+    find: () => resolveCli(given('gemini') || which('gemini'), []),
+    run: jsonCliRun((prompt) => ({ args: ['-p', 'Follow the instructions and answer the question given on stdin.', '--output-format', 'json', '--approval-mode', 'plan', ...(model ? ['-m', model] : [])], input: prompt }),
+      (j) => j.response, (j) => j.error?.message),
+  },
+  qwen: {
+    name: 'Qwen Code', site: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/', structured: false,
+    find: () => resolveCli(given('qwen') || which('qwen'), []),
+    run: jsonCliRun((prompt) => ({ args: ['-p', 'Follow the instructions and answer the question given on stdin.', '-o', 'json', '--approval-mode', 'plan', ...(model ? ['-m', model] : [])], input: prompt }),
+      (j) => (Array.isArray(j) ? j[j.length - 1]?.result : j.result), (j) => (Array.isArray(j) ? j[j.length - 1]?.error : j.error)),
+  },
+  cursor: {
+    name: 'Cursor CLI', site: 'https://cursor.com/docs/cli/headless', structured: false,
+    // installed as cursor-agent, or as agent (only when it really is Cursor's)
+    find: () => resolveCli(given('cursor') || [...which('cursor-agent'), ...which('agent').filter((p) => { try { return /cursor/i.test(fs.realpathSync(p)); } catch { return false; } })], []),
+    run: jsonCliRun((prompt) => ({ args: ['-p', prompt, '--output-format', 'json', '--mode', 'ask', ...(model ? ['--model', model] : [])], input: '' }),
+      (j) => j.result, (j) => (j.is_error ? j.result : null)),
+  },
+  // any other agent CLI: --agent-cmd "<program> <args>" (or CODEMAP_AGENT_CMD). It gets the instructions and the
+  // question on stdin and must print the answer (a JSON object, or text around one) on stdout.
+  custom: {
+    name: 'your agent CLI', site: 'https://github.com/ducnm1410/vibe-kit/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
+    find: () => {
+      const [prog, ...rest] = splitCommand(opt('agent-cmd', process.env.CODEMAP_AGENT_CMD || ''));
+      if (!prog) return null;
+      const c = resolveCli(path.isAbsolute(prog) || prog.includes('/') ? [path.resolve(root, prog)] : which(prog), []);
+      // "node agent.mjs", "python3 agent.py": named after the script, not the interpreter
+      const named = /^(node|nodejs|bun|deno|python3?|npx|uvx)(\.exe)?$/i.test(path.basename(prog)) ? rest.find((x) => !x.startsWith('-')) || prog : prog;
+      return c && { ...c, args: [...c.args, ...rest], name: path.basename(named) };
+    },
+    run: customRun,
+  },
+  // any model behind an OpenAI-compatible API (OpenAI, Gemini, DeepSeek, Mistral, Groq, OpenRouter, Ollama, LM Studio,
+  // vLLM…): --api-base <url> --model <name>, key in CODEMAP_API_KEY. This server runs the read-only tools itself.
+  api: {
+    name: 'an API model', site: 'https://github.com/ducnm1410/vibe-kit/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
+    find: () => (API_BASE && model ? { cmd: null, args: [], path: API_BASE, name: model } : null),
+    ask: apiAsk,
+  },
 };
 // --engine (or CODEMAP_ENGINE) decides; otherwise the agent that built the map, then the others in order
 const builtBy = (() => { try { return readJson(path.join(here, 'graph.json')).meta?.agent; } catch { return null; } })();
 const asked = opt('engine', process.env.CODEMAP_ENGINE);
 const isEngine = (k) => typeof k === 'string' && Object.hasOwn(ENGINES, k);
-const want = isEngine(asked) ? asked : isEngine(builtBy) ? builtBy : 'claude';
+const API_BASE = String(opt('api-base', process.env.CODEMAP_API_BASE || '')).replace(/\/+$/, '');
+const API_KEY = process.env.CODEMAP_API_KEY || '';
+// set up on purpose (--agent-cmd, --api-base): that one, over the agent that built the map
+const configured = opt('agent-cmd', process.env.CODEMAP_AGENT_CMD || '') ? 'custom' : API_BASE ? 'api' : null;
+const want = isEngine(asked) ? asked : configured || (isEngine(builtBy) ? builtBy : 'claude');
 let engine = null, cli = null;
 for (const k of isEngine(asked) ? [asked] : [want, ...Object.keys(ENGINES).filter((k) => k !== want)]) { cli = ENGINES[k].find(); if (cli) { engine = k; break; } }
 const canChange = !engine || ENGINES[engine].structured;
@@ -186,11 +232,14 @@ function cliEnv() {
   return env;
 }
 let version = null;
-if (cli) { try { version = execFileSync(cli.cmd, [...cli.args, '--version'], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim(); } catch {} }
+if (cli?.cmd && engine !== 'custom') { try { version = execFileSync(cli.cmd, [...cli.args, '--version'], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim(); } catch {} }
 
 // The page, the graph, and the instructions and answer schema (from query.mjs's inlined graph-query
 // code). Loaded at start and again whenever the map is rebuilt.
-const inject = `<script>window.CODEMAP_SERVER=${scriptJson({ token, cli: !!cli, engine, want, version, model: model || null, change: canChange, editor })};</script>`;
+// who answers, in words, for the page: Claude Code and Codex have their own wording there; any other agent is named here
+const agentName = engine && !['claude', 'codex'].includes(engine) ? (engine === 'api' ? `${model} (API)` : cli?.name || ENGINES[engine].name) : null;
+const agentSite = ENGINES[engine || want]?.site || null;
+const inject = `<script>window.CODEMAP_SERVER=${scriptJson({ token, cli: !!cli, engine, want, version, model: model || null, change: canChange, editor, agentName, agentSite })};</script>`;
 let page, G, core, MODES;
 function load() {
   const html = fs.readFileSync(path.join(here, 'index.html'), 'utf8');
@@ -338,9 +387,175 @@ function codexRun(body, mode) {
     lastError: () => error,
   };
 }
+// ---------- any agent or model ----------
+/** A command line as program + arguments, honouring "double" and 'single' quotes. It never goes through a shell. */
+function splitCommand(line) {
+  const out = [];
+  for (const m of String(line || '').matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g)) out.push(m[1] != null ? m[1].replace(/\\(.)/g, '$1') : m[2] ?? m[3]);
+  return out;
+}
+/** The prompt for an agent that isn't held to a schema: the instructions, the conversation so far, the schema, the question. */
+function plainPrompt(mode, turns, question) {
+  const earlier = turns.length ? `\n\nEarlier in this conversation:\n${turns.map((t) => `Q: ${t.q}\nA: ${t.a}`).join('\n\n')}` : '';
+  return `${mode.instructions}${earlier}\n\nReply with only one JSON object (no prose around it) that matches this JSON schema:\n${JSON.stringify(mode.schema)}\n\nThe question:\n${question}`;
+}
+/** An agent CLI that prints one JSON document at the end: build its arguments, then read the answer text (and any error) from it. */
+function jsonCliRun(build, text, error) {
+  return (body, mode) => {
+    const session = convos.has(body.session) ? body.session : crypto.randomBytes(8).toString('hex');
+    const turns = convos.get(session) || [];
+    const question = String(body.question || '').slice(0, 4000);
+    const b = build(plainPrompt(mode, turns, question));
+    let failed = '';
+    return {
+      args: [...cli.args, ...b.args], input: b.input, text: true,
+      onClose(stdout, code, out) {
+        let j = null;
+        const t = stdout.trim();
+        for (const cand of [t, t.slice(t.indexOf('{')), t.slice(t.indexOf('['))]) { try { j = JSON.parse(cand); break; } catch {} }
+        if (!j) { failed = t.slice(-500); return; }
+        const err = error(j);
+        if (err) { failed = String(err.message || err); return; }
+        const a = parseAnswer({ result: String(text(j) ?? '') });
+        convos.set(session, [...turns, { q: question.slice(0, 500), a: String(a.answer || '').slice(0, 1500) }].slice(-4));
+        out.answer({ ...a, session });
+      },
+      lastError: () => failed,
+    };
+  };
+}
+// --agent-cmd: one run per question; follow-ups carry the last few questions and answers, as with Codex
+function customRun(body, mode) {
+  const session = convos.has(body.session) ? body.session : crypto.randomBytes(8).toString('hex');
+  const turns = convos.get(session) || [];
+  const question = String(body.question || '').slice(0, 4000);
+  return {
+    args: cli.args, input: plainPrompt(mode, turns, question), text: true,
+    onClose(stdout, code, out) {
+      if (code !== 0 && !stdout.trim()) return;
+      const a = parseAnswer({ result: stdout.trim() });
+      convos.set(session, [...turns, { q: question.slice(0, 500), a: String(a.answer || '').slice(0, 1500) }].slice(-4));
+      out.answer({ ...a, session });
+    },
+  };
+}
+
+// --api-base: this server is the agent. The model gets four read-only tools, run here: the map's own lookups,
+// reading a file, searching the code and listing files, all inside the codebase. Files that usually hold secrets
+// (.env, keys, certificates) and the map's generated files are never read. Questions and the code the model
+// reads go to that API: say so where it's set up (docs/code-map.md).
+const SECRET_FILE = /(^|\/)(\.env(\.|$)|.*\.(pem|key|p12|pfx|jks|keystore)$|id_(rsa|dsa|ecdsa|ed25519)|\.npmrc$|\.pypirc$|\.netrc$|credentials(\.json)?$|secrets?\.(json|ya?ml|toml)$)/i;
+const MAP_OWN = /^codemap\/(index\.html|artifact\.html|serve\.mjs|page-safety\.mjs|\.cache\/)/;
+let fileList = null;
+function codeFiles() {
+  if (fileList) return fileList;
+  const out = [];
+  for (const r of G.meta?.repos?.length ? G.meta.repos : [{ path: '.' }]) {
+    let listed = '';
+    try { listed = execFileSync('git', ['-C', path.join(root, r.path), 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); } catch {}
+    for (const f of listed.split('\n').filter(Boolean)) out.push(path.posix.join(r.path === '.' ? '' : r.path.replace(/\\/g, '/'), f));
+  }
+  if (!out.length) for (const f of G.files || []) out.push(f.p);
+  return (fileList = out.filter((f) => !SECRET_FILE.test(f) && !MAP_OWN.test(f)));
+}
+function insideRoot(p) {
+  const abs = path.resolve(root, String(p || '').replace(/^\/+/, ''));
+  const r = path.relative(root, abs).replace(/\\/g, '/');
+  if (!r || r.startsWith('..') || path.isAbsolute(r)) return null;
+  return SECRET_FILE.test(r) || MAP_OWN.test(r) ? null : { abs, rel: r };
+}
+const API_TOOLS = [
+  { name: 'query_map', description: 'Look things up in the code map (same as node codemap/query.mjs). command: overview | find | show | path. args: for find, the words; for show, a file path, module id or "GET /path"; for path, the two ids.', parameters: { type: 'object', properties: { command: { type: 'string', enum: ['overview', 'find', 'show', 'path'] }, args: { type: 'array', items: { type: 'string' } } }, required: ['command'] } },
+  { name: 'read_file', description: 'Read a source file of the codebase (path relative to its root), optionally only some lines.', parameters: { type: 'object', properties: { path: { type: 'string' }, start_line: { type: 'integer' }, end_line: { type: 'integer' } }, required: ['path'] } },
+  { name: 'search_code', description: 'Search the code for a regular expression (case-insensitive); optionally only under a folder. Returns file:line: text.', parameters: { type: 'object', properties: { pattern: { type: 'string' }, under: { type: 'string' } }, required: ['pattern'] } },
+  { name: 'list_files', description: 'List the files of the codebase under a folder.', parameters: { type: 'object', properties: { under: { type: 'string' } } } },
+];
+function apiTool(name, a = {}) {
+  if (name === 'query_map') {
+    const args = Array.isArray(a.args) ? a.args.map(String) : [];
+    const r = a.command === 'overview' ? core.q.overview() : a.command === 'find' ? core.q.find(args.join(' ')) : a.command === 'show' ? core.q.show(args[0]) : a.command === 'path' ? core.q.path(args[0], args[1]) : { error: 'unknown command' };
+    return { text: JSON.stringify(r), say: describeCommand(`node codemap/query.mjs ${a.command} ${args.map((x) => `"${x}"`).join(' ')}`) };
+  }
+  if (name === 'read_file') {
+    const f = insideRoot(a.path);
+    if (!f || !fs.existsSync(f.abs) || !fs.statSync(f.abs).isFile()) return { text: 'Not a readable file in this codebase.', say: 'Reading a file' };
+    const lines = fs.readFileSync(f.abs, 'utf8').split('\n');
+    const from = Math.max(1, Number(a.start_line) || 1), to = Math.min(lines.length, Number(a.end_line) || from + 399, from + 399);
+    return { text: `${f.rel} lines ${from}-${to} of ${lines.length}\n` + lines.slice(from - 1, to).map((l, i) => `${from + i}: ${l}`).join('\n'), say: `Reading ${f.rel}` };
+  }
+  if (name === 'search_code') {
+    let re; try { re = new RegExp(String(a.pattern || ''), 'i'); } catch { return { text: 'Not a valid regular expression.', say: 'Searching code' }; }
+    const under = String(a.under || '').replace(/^\.?\/*/, '').replace(/\/*$/, '');
+    const hits = [];
+    for (const f of codeFiles()) {
+      if (under && !f.startsWith(under + '/')) continue;
+      const abs = path.join(root, f);
+      let st; try { st = fs.statSync(abs); } catch { continue; }
+      if (!st.isFile() || st.size > 1024 * 1024) continue;
+      const text = fs.readFileSync(abs, 'utf8');
+      if (text.includes('\u0000')) continue;
+      text.split('\n').forEach((l, i) => { if (hits.length < 60 && re.test(l)) hits.push(`${f}:${i + 1}: ${l.trim().slice(0, 200)}`); });
+      if (hits.length >= 60) break;
+    }
+    return { text: hits.join('\n') || 'No matches.', say: `Searching code for "${a.pattern}"` };
+  }
+  if (name === 'list_files') {
+    const under = String(a.under || '').replace(/^\.?\/*/, '').replace(/\/*$/, '');
+    const list = codeFiles().filter((f) => !under || f.startsWith(under + '/'));
+    return { text: list.slice(0, 400).join('\n') + (list.length > 400 ? `\n… +${list.length - 400} more` : ''), say: under ? `Listing ${under}` : 'Listing files' };
+  }
+  return { text: `Unknown tool ${name}.`, say: name };
+}
+const apiConvos = new Map();
+async function apiAsk(res, send, body) {
+  const mode = MODES[body.mode] || MODES.ask;
+  const session = apiConvos.has(body.session) ? body.session : crypto.randomBytes(8).toString('hex');
+  const history = apiConvos.get(session) || [];
+  const question = String(body.question || '').slice(0, 4000);
+  const system = `${mode.instructions}\n\nYou can't run commands here. Use the tools instead: query_map for what \`node codemap/query.mjs\` would print, read_file, search_code and list_files for the source. When you're done, reply with only one JSON object (no prose around it) that matches this JSON schema:\n${JSON.stringify(mode.schema)}`;
+  const messages = [{ role: 'system', content: system }, ...history, { role: 'user', content: question }];
+  const ctl = new AbortController();
+  res.on('close', () => ctl.abort());
+  send('start', { id: session });
+  const MAX = 16;
+  for (let step = 0; step < MAX; step++) {
+    const last = step === MAX - 1;
+    let r;
+    try {
+      r = await fetch(`${API_BASE}/chat/completions`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'content-type': 'application/json', ...(API_KEY ? { authorization: `Bearer ${API_KEY}` } : {}) },
+        body: JSON.stringify({ model, messages, ...(last ? {} : { tools: API_TOOLS.map((t) => ({ type: 'function', function: t })) }) }),
+      });
+    } catch (e) { if (ctl.signal.aborted) throw CLOSED; throw new Error(`Couldn't reach ${API_BASE}: ${e.message}`); }
+    const text = await r.text();
+    if (!r.ok) throw new Error(`${API_BASE} answered ${r.status}: ${text.slice(0, 400)}`);
+    let m;
+    try { m = JSON.parse(text).choices?.[0]?.message; } catch {}
+    if (!m) throw new Error(`${API_BASE} sent something that isn't a chat completion: ${text.slice(0, 200)}`);
+    messages.push({ role: 'assistant', content: m.content ?? '', ...(m.tool_calls?.length ? { tool_calls: m.tool_calls } : {}) });
+    if (m.tool_calls?.length && !last) {
+      for (const tc of m.tool_calls) {
+        let args = {};
+        try { args = JSON.parse(tc.function?.arguments || '{}'); } catch {}
+        let result;
+        try { result = apiTool(tc.function?.name, args); } catch (e) { result = { text: `Error: ${e.message}`, say: tc.function?.name }; }
+        send('progress', { text: result.say });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: result.text.slice(0, 24000) });
+      }
+      continue;
+    }
+    const a = parseAnswer({ result: String(m.content || '') });
+    apiConvos.set(session, [...history, { role: 'user', content: question }, { role: 'assistant', content: String(m.content || '').slice(0, 4000) }].slice(-8));
+    return { ...a, session };
+  }
+  throw new Error('The model kept looking things up without answering.');
+}
+
 const CLOSED = Symbol('closed'); // the browser went away mid-request
 /** Runs the agent once for a request and resolves with its answer, streaming progress through `send`. */
 function runAgent(res, send, body) {
+  if (ENGINES[engine].ask) return ENGINES[engine].ask(res, send, body);
   return new Promise((resolve, reject) => {
     const run = ENGINES[engine].run(body, MODES[body.mode] || MODES.ask);
     const child = spawn(cli.cmd, run.args, { cwd: root, env: cliEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -348,7 +563,7 @@ function runAgent(res, send, body) {
     running.set(id, child);
     send('start', { id });
     child.stdin.end(run.input);
-    let buf = '', stderr = '', done = false;
+    let buf = '', all = '', stderr = '', done = false;
     // working out and writing a whole updated plan has long stretches with nothing to report: say so after a quiet spell
     let quiet = null, said = '';
     const say = (text) => { if (!done && text !== said) { said = text; send('progress', { text }); } };
@@ -360,6 +575,7 @@ function runAgent(res, send, body) {
     };
     hush();
     child.stdout.on('data', (d) => {
+      if (run.text) { all = (all + d).slice(-4 * 1024 * 1024); if (!done) say('Working on it'); return; }
       buf += d;
       let nl;
       while ((nl = buf.indexOf('\n')) >= 0) {
@@ -373,6 +589,7 @@ function runAgent(res, send, body) {
     child.on('error', (e) => out.fail(e.message));
     child.on('close', (code) => {
       running.delete(id);
+      if (run.onClose) run.onClose(all, code, out);
       out.fail(run.lastError?.() || stderr.trim() || `${engine} exited with code ${code}`);
     });
     // the browser went away (closed tab, Stop): don't leave the CLI working. Note req 'close' fires as soon as
@@ -515,7 +732,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (req.method === 'GET' && url.pathname === '/api/status') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ tabs: tabs.size, pid: process.pid, hash: selfHash, root, editor })); }
-    if (req.method === 'GET' && url.pathname === '/api/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ cli: !!cli, engine, want, version, path: cli?.path || null })); }
+    if (req.method === 'GET' && url.pathname === '/api/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ cli: !!cli, engine, want, version, path: cli?.path || null, name: engine ? (agentName || ENGINES[engine].name) : ENGINES[want]?.name, site: agentSite })); }
     // requested flows are saved next to the map; build.mjs folds them into graph.json
     if (url.pathname === '/api/flows') {
       if (req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ flows: readFlows() })); }

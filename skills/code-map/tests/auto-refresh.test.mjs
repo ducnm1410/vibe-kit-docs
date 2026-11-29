@@ -102,3 +102,20 @@ test('a background run while another holds the lock asks it to run again instead
   assert.match(run('refresh.mjs', root, '--auto'), /already running/);
   assert.ok(fs.existsSync(path.join(cache, 'refresh.rerun')));
 });
+
+test('query.mjs status: any agent can see the map is behind, and that starts a background refresh', async () => {
+  const { root, w } = project();
+  w('src/other.js', 'export const other = 4;\n');
+  gitc(root, 'commit', '-qam', 'z'); // no hook installed
+  const st = JSON.parse(execFileSync('node', [path.join(root, 'codemap/query.mjs'), 'status'], { encoding: 'utf8', env }));
+  assert.equal(st.behindCommits, 1);
+  assert.equal(st.refreshing, true);
+  assert.match(st.next, /background refresh/);
+  const pending = path.join(root, 'codemap/.cache/pending.json');
+  for (let i = 0; i < 100 && !fs.existsSync(pending); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(fs.existsSync(pending), 'the background refresh ran');
+  for (let i = 0; i < 50 && fs.existsSync(path.join(root, 'codemap/.cache/refresh.lock')); i++) await new Promise((r) => setTimeout(r, 100));
+  const again = JSON.parse(execFileSync('node', [path.join(root, 'codemap/query.mjs'), 'status'], { encoding: 'utf8', env }));
+  assert.equal(again.behindCommits, 0);
+  assert.match(again.next, /at the latest commit/);
+});

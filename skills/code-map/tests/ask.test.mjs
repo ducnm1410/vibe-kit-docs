@@ -128,7 +128,7 @@ test('the Claude Code CLI comes first for a map Claude built, with read-only too
 });
 
 test('a person with many MCP servers still gets answers: Claude Code is started with none of them', async () => {
-  const s = await serve({ FAKE_MANY_MCP: '1', CODEMAP_CLAUDE: path.join(FAKE, 'fake-claude.mjs'), CODEMAP_CODEX: path.join(root, 'no-such-cli') });
+  const s = await serve({ FAKE_MANY_MCP: '1', CODEMAP_CLAUDE: path.join(FAKE, 'fake-claude.mjs'), CODEMAP_CODEX: path.join(root, 'no-such-cli'), CODEMAP_GEMINI: path.join(root, 'no-such-cli'), CODEMAP_QWEN: path.join(root, 'no-such-cli'), CODEMAP_CURSOR: path.join(root, 'no-such-cli') });
   const events = await ask(s, 'How do refunds work?');
   assert.deepEqual(pick(events, 'failure'), []);
   assert.equal(pick(events, 'answer')[0]?.title, 'Refunds');
@@ -139,7 +139,7 @@ test('a person with many MCP servers still gets answers: Claude Code is started 
 });
 
 test('--engine picks one CLI and never falls back to the other', async () => {
-  const s = await serve({ CODEMAP_ENGINE: 'codex', CODEMAP_CLAUDE: path.join(FAKE, 'fake-claude.mjs'), CODEMAP_CODEX: path.join(root, 'no-such-cli') });
+  const s = await serve({ CODEMAP_ENGINE: 'codex', CODEMAP_CLAUDE: path.join(FAKE, 'fake-claude.mjs'), CODEMAP_CODEX: path.join(root, 'no-such-cli'), CODEMAP_GEMINI: path.join(root, 'no-such-cli'), CODEMAP_QWEN: path.join(root, 'no-such-cli'), CODEMAP_CURSOR: path.join(root, 'no-such-cli') });
   assert.equal(s.page.cli, false);
   assert.equal(s.page.want, 'codex');
   const [failure] = pick(await ask(s, 'Anything?'), 'failure');
@@ -157,7 +157,7 @@ test('on Windows, a Claude Code npm install with only bin/claude.exe is found an
   const fakeExe = path.join(pkg, 'claude.exe');
   fs.copyFileSync(process.execPath, fakeExe); // a program that answers --version (a copy, not a link: a link can't be removed afterwards on some Windows runners)
   fs.chmodSync(fakeExe, 0o666); // the copy keeps Node's read-only flag, which stops the folder being cleaned up
-  const s = await serve({ CODEMAP_CLAUDE: path.join(npm, 'claude'), CODEMAP_CODEX: path.join(root, 'no-such-cli') });
+  const s = await serve({ CODEMAP_CLAUDE: path.join(npm, 'claude'), CODEMAP_CODEX: path.join(root, 'no-such-cli'), CODEMAP_GEMINI: path.join(root, 'no-such-cli'), CODEMAP_QWEN: path.join(root, 'no-such-cli'), CODEMAP_CURSOR: path.join(root, 'no-such-cli') });
   assert.equal(s.page.engine, 'claude');
   assert.equal(s.page.version, process.version);
 });

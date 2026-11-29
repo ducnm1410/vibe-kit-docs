@@ -15,7 +15,7 @@ before(async () => {
   const port = 20000 + Math.floor(Math.random() * 20000);
   // no Claude Code or Codex CLI and no prompts: this only exercises the server itself
   server = spawn(process.execPath, [path.join(root, 'codemap', 'serve.mjs'), '--port', String(port), '--no-open'], {
-    cwd: root, env: { ...process.env, CODEMAP_CLAUDE: path.join(root, 'no-such-cli'), CODEMAP_CODEX: path.join(root, 'no-such-cli') }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: root, env: { ...process.env, CODEMAP_CLAUDE: path.join(root, 'no-such-cli'), CODEMAP_CODEX: path.join(root, 'no-such-cli'), CODEMAP_GEMINI: path.join(root, 'no-such-cli'), CODEMAP_QWEN: path.join(root, 'no-such-cli'), CODEMAP_CURSOR: path.join(root, 'no-such-cli') }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   base = await new Promise((resolve, reject) => {
     let out = '';

@@ -2,6 +2,16 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-11-29
+
+### Added
+- **Other coding agents.** `install.mjs` links the four skills into `~/.agents/skills` (Codex, Gemini CLI, Cursor, Copilot CLI, OpenCode, Windsurf/Devin, Qwen Code, Amp, Cline), plus Antigravity, Copilot-in-VS-Code and Kiro folders when those agents are present; `--project`, `--copy`, `--dry-run`, `--uninstall`. With `--hooks` it registers `hooks/agent-hook.mjs` as a session-start hook in Codex, Gemini CLI, Antigravity, Qwen Code, Cursor, Copilot and Windsurf/Devin, each in its own output format. See `docs/other-agents.md`.
+- **Ask from the code map with any agent or model.** New engines in `serve.mjs`: Gemini CLI, Qwen Code and Cursor (each in its read-only mode); `--agent-cmd` for any other agent CLI (prompt on stdin, answer on stdout); `--api-base` + `--model` for any OpenAI-compatible API (OpenAI, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio…), with read-only tools the server runs itself and never on secret files.
+- `node codemap/query.mjs status`: any agent can check whether the map is current; a map behind HEAD starts its background refresh.
+
+### Changed
+- The session-start notes live in `hooks/context.mjs`, shared by the Claude Code hook and `agent-hook.mjs`; outside Claude Code they name skills instead of slash commands.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

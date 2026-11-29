@@ -16,7 +16,7 @@ One command to give a project a **complete doc set** and to keep **docs from fal
 | `diagram` | Polished static diagrams (HTML/SVG/PNG) — only when the user asks for one |
 
 Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
-Templates: `${CLAUDE_SKILL_DIR}/templates/`. The plugin's automatic hooks live in `hooks/` at the plugin root (SessionStart · PostToolUse · Stop).
+Templates: `${CLAUDE_SKILL_DIR}/templates/`. In an agent other than Claude Code, `${CLAUDE_SKILL_DIR}` means this skill's folder (the one holding this SKILL.md); the git hook and CI gate work the same there, and `node install.mjs --hooks` in the kit gives the agent the session-start reminder. The plugin's automatic hooks live in `hooks/` at the plugin root (SessionStart · PostToolUse · Stop).
 
 ## Principles (every mode)
 

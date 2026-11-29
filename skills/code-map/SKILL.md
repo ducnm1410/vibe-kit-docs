@@ -26,7 +26,7 @@ The scripts do the mechanical work: finding repos, parsing imports and routes, m
 Existing map: !`node ${CLAUDE_SKILL_DIR}/scripts/status.mjs || true`
 Arguments: $ARGUMENTS
 
-**In Codex** (or any agent that left the two lines above unfilled): `${CLAUDE_SKILL_DIR}` in every command here means this skill's folder, the one holding this SKILL.md, so use its path. Run `node <that folder>/scripts/status.mjs` from the codebase root yourself to see whether a map exists, and take the path and `--refresh` from the user's request. The scripts notice they're running under Codex, so the map's Ask bar and "Fix with" prompts use Codex.
+**In Codex, Gemini CLI, Cursor, Copilot or any other agent** (the two lines above are left unfilled there): `${CLAUDE_SKILL_DIR}` in every command here means this skill's folder, the one holding this SKILL.md, so use its path. Run `node <that folder>/scripts/status.mjs` from the codebase root yourself to see whether a map exists, and take the path and `--refresh` from the user's request. The scripts notice they're running under Codex, so the map's Ask bar and "Fix with" prompts use Codex; the map's server answers through whichever agent CLI is installed (Claude Code, Codex, Gemini CLI, Qwen Code, Cursor), any other with `--agent-cmd`, or any model with `--api-base` (see docs/code-map.md in the kit). At the start of work in a project with a map, `node codemap/query.mjs status` tells you whether it is current.
 
 ## Nothing built yet? Draw a blueprint
 

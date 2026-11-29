@@ -1,10 +1,10 @@
 # vibe-kit
 
-A Claude Code plugin that gives **every project a full set of docs, and keeps the docs from being left behind as the code moves on**.
+A Claude Code plugin, usable from other coding agents too, that gives **every project a full set of docs, and keeps the docs from being left behind as the code moves on**.
 
 One command builds the whole doc set for a repo (README, CLAUDE.md, architecture, system design, API, data, operations…). After that, hooks run on their own: if Claude edits code but forgets the docs, it cannot end its turn. It also ships an interactive code map and a static diagram generator for documentation.
 
-> Last updated: 2026-11-29 · Version 0.5.0 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-11-29 · Version 0.6.0 · [Changelog](CHANGELOG.md)
 
 ## What's in the plugin
 
@@ -34,7 +34,9 @@ In Claude Code:
 
 The repo is private, so the machine needs a GitHub login with read access to it (`gh auth login`). Details, updating, uninstalling: [docs/installation.md](docs/installation.md).
 
-**Requires:** Claude Code · Node.js ≥ 18 · git. The `diagram` skill needs Python 3 when exporting PNG / PDF.
+**Other agents** (Codex, Gemini CLI, Antigravity, Cursor, Copilot, OpenCode, Windsurf, Qwen Code, Amp, Cline, Kiro): clone the repo and run `node install.mjs --hooks` — see [docs/other-agents.md](docs/other-agents.md).
+
+**Requires:** Claude Code (or another agent above) · Node.js ≥ 18 · git. The `diagram` skill needs Python 3 when exporting PNG / PDF.
 
 ## Quick use
 
@@ -88,7 +90,8 @@ All four read the same `.docs-kit.json` table. The gate only catches **forgotten
 | [docs/configuration.md](docs/configuration.md) | Every field of `.docs-kit.json`, with examples |
 | [docs/docs-gate.md](docs/docs-gate.md) | The `docs-gate.mjs` gate: how to call it, exit codes, skipping with a reason, git hook, CI |
 | [docs/hooks.md](docs/hooks.md) | The three hooks: what they do, where data lives, turning off / warn-only |
-| [docs/code-map.md](docs/code-map.md) | Code map: build, update, Q&A, export, health check |
+| [docs/code-map.md](docs/code-map.md) | Code map: build, update, Q&A (any agent or model), export, health check |
+| [docs/other-agents.md](docs/other-agents.md) | Using the skills from Codex, Gemini CLI, Cursor, Copilot and other agents: `install.mjs`, hooks |
 | [docs/diagram.md](docs/diagram.md) | Static diagrams: diagram types, skins / profiles, PNG/PDF export |
 | [docs/docs-skill.md](docs/docs-skill.md) | The `docs` skill: init · update · readme · audit · refactor |
 | [docs/development.md](docs/development.md) | Repo layout, running tests, self-check, releasing a new version |
@@ -98,7 +101,8 @@ All four read the same `.docs-kit.json` table. The gate only catches **forgotten
 
 ```
 .claude-plugin/     plugin.json + marketplace.json (plugin manifests)
-hooks/              hooks.json + 3 hooks (session-start · track-edit · stop-gate)
+hooks/              hooks.json + 3 Claude Code hooks (session-start · track-edit · stop-gate) · agent-hook.mjs (other agents) · context.mjs (shared notes)
+install.mjs         installs the skills (and a session-start hook) for other agents
 skills/
   docs-kit/         SKILL.md · scripts/ (detect · install-gate · docs-gate) · templates/ (doc set templates)
   docs/             SKILL.md · rules/ · references/ · templates/

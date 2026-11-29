@@ -2,7 +2,7 @@
 // Show the map to the user after a build or refresh. Reuses this map's server if it's running (open tabs
 // have already reloaded themselves), restarts it if serve.mjs changed, otherwise starts it in the
 // background and opens a browser tab. Prints the URL and how to stop it.
-// usage: node open.mjs [root] [--no-open] [--port N] [--engine claude|codex] [--model M] [--claude PATH] [--codex PATH]
+// usage: node open.mjs [root] [--no-open] [--port N] [--engine claude|codex|gemini|qwen|cursor|custom|api] [--model M] [--claude PATH] [--codex PATH]
 //                      [--editor NAME|LINK]   (the editor "Open in editor" opens, e.g. cursor or "zed://file/{path}:{line}")
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,7 +64,7 @@ if (status && (status.hash !== hash || (editor?.template && status.editor !== ed
 }
 
 if (!status) {
-  const pass = ['port', 'engine', 'model', 'claude', 'codex', 'editor'].flatMap((k) => (args[k] ? ['--' + k, String(args[k])] : []));
+  const pass = ['port', 'engine', 'model', 'claude', 'codex', 'editor', 'agent-cmd', 'api-base', 'gemini', 'qwen', 'cursor'].flatMap((k) => (args[k] ? ['--' + k, String(args[k])] : []));
   if (!args.port && s?.port) pass.push('--port', String(s.port)); // keep the address people have open
   fs.mkdirSync(path.dirname(stateFile), { recursive: true });
   const log = fs.openSync(path.join(dir, '.cache', 'server.log'), 'w');
@@ -98,6 +98,6 @@ const CLI = {
   codex: { name: 'Codex', docs: 'https://developers.openai.com/codex' },
 };
 console.log(health?.cli
-  ? `ASK  works: questions run through ${cliLabel(health.engine, health.version)}${health.version ? ' (' + health.version + ')' : ''}`
-  : `ASK  needs ${(CLI[health?.want] || CLI.claude).name}, which was not found; the map itself works (${(CLI[health?.want] || CLI.claude).docs})`);
+  ? `ASK  works: questions run through ${CLI[health.engine] ? cliLabel(health.engine, health.version) : health.name}${health.version ? ' (' + health.version + ')' : ''}${health.engine === 'api' ? ` — questions and the code the model reads are sent to ${health.path}` : ''}`
+  : `ASK  needs ${(CLI[health?.want] || { name: health?.name || 'an agent CLI' }).name}, which was not found; the map itself works (${(CLI[health?.want] || { docs: health?.site || '' }).docs}). Any agent CLI works with --agent-cmd, any model with --api-base + --model (docs/code-map.md)`);
 console.log(`SERVER  runs in the background, updates open tabs when the map is rebuilt, and stops ${IDLE_MINUTES / 60} hours after the last tab closes. Stop it now: node ${rel}/serve.mjs --stop`);

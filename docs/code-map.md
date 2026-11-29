@@ -60,3 +60,24 @@ After the first build, the map updates its structure on its own, without tokens:
 - **What needs a model** (descriptions for new files and routes, flows whose code changed) waits in `codemap/.cache/pending.json`. Claude is told about it at session start, and the next "update the code map" finishes it.
 
 Turn it off for a repo: `git config codemap.auto false` (or `CODEMAP_AUTO=0 git commit …` once). Remove the hook: `node <skill>/scripts/hook.mjs uninstall .`. An existing `post-commit` hook is kept as `post-commit.local` and still runs first. Under another hook manager (`core.hooksPath`, e.g. husky), `hook.mjs install` prints the line to add to its post-commit hook.
+
+## Ask with any agent or model
+
+The map's Ask bar runs on whatever answers questions on your machine. Built in: **Claude Code** (`claude -p`, read-only tools), **Codex** (`codex exec`, read-only sandbox), **Gemini CLI** (`gemini -p --approval-mode plan`), **Qwen Code** (`qwen -p --approval-mode plan`) and **Cursor** (`cursor-agent -p --mode ask`); point at an unusual install with `--claude`, `--codex`, `--gemini`, `--qwen` or `--cursor <path>`. `serve.mjs` (and `open.mjs`, which passes these through) picks, in order: `--engine <name>` if given; an agent you set up with `--agent-cmd` or `--api-base`; the agent that built the map; then the first one installed.
+
+**Any agent CLI:** `--agent-cmd "<program> <args>"` (or `CODEMAP_AGENT_CMD`). It is run once per question in the codebase root, without a shell, gets the instructions and the question on **stdin**, and must print the answer on **stdout**: a JSON object, or text with one in it (a fenced `json` block is fine). Follow-ups carry the last few questions and answers. Keep it read-only (use the agent's own read-only or sandbox flag).
+
+```
+node codemap/serve.mjs --agent-cmd "llm -m <model>"          # Simon Willison's llm: reads the prompt on stdin
+node codemap/serve.mjs --agent-cmd "node my-agent.mjs"       # your own script
+```
+
+**Any model behind an OpenAI-compatible API** (OpenAI, Gemini, DeepSeek, Mistral, Groq, OpenRouter, and local Ollama, LM Studio, vLLM): `--api-base <url> --model <name>`, with the key in `CODEMAP_API_KEY` (none needed for local servers). The map's server becomes the agent: it gives the model four read-only tools that it runs itself (the map lookups, reading a file, searching the code, listing files), all inside the codebase. Files that usually hold secrets (`.env*`, keys, certificates, `.npmrc`, `credentials.json`…) and the map's own generated files are never read.
+
+```
+CODEMAP_API_KEY=… node codemap/serve.mjs --api-base https://api.openai.com/v1 --model gpt-5
+CODEMAP_API_KEY=… node codemap/serve.mjs --api-base https://generativelanguage.googleapis.com/v1beta/openai --model gemini-2.5-pro
+node codemap/serve.mjs --api-base http://localhost:11434/v1 --model qwen2.5-coder      # Ollama, nothing leaves the machine
+```
+
+With `--api-base`, **your questions and the code the model reads are sent to that address**; `open.mjs` says so when it starts. These two kinds of engine answer questions and build flows; changing a blueprint from the map needs an agent whose answers are held to a schema (Claude Code or Codex).
