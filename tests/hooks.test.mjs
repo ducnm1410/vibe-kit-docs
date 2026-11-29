@@ -85,3 +85,24 @@ test('SessionStart: summarises the rules', () => {
   assert.match(r.stdout, /api: changing api\/\*\* ⇒ update docs\/API\.md/);
   assert.match(r.stdout, /CLAUDE\.md/);
 });
+
+test('SessionStart: a code map behind HEAD is refreshed in the background; work left for a model is passed on', () => {
+  const d = repo(null);
+  const g = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: d, encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(d, 'api/a.js'), 'export const a = 1;\n');
+  g('add', '-A'); g('commit', '-qm', 'one');
+  const first = g('rev-parse', 'HEAD');
+  fs.writeFileSync(path.join(d, 'api/b.js'), 'export const b = 1;\n');
+  g('add', '-A'); g('commit', '-qm', 'two');
+  fs.mkdirSync(path.join(d, 'codemap/.cache'), { recursive: true });
+  // a map built at the first commit; an architecture.json too small to build, so the background run changes nothing
+  fs.writeFileSync(path.join(d, 'codemap/graph.json'), JSON.stringify({ meta: { repos: [{ path: '.', head: first }] } }));
+  fs.writeFileSync(path.join(d, 'codemap/.cache/pending.json'), JSON.stringify({ flows: [{ id: 'x' }], describe: { files: 2, routes: 1, review: 0 } }));
+  const r = hook('session-start.mjs', { session_id: sid(), cwd: d });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /codemap\/query\.mjs/);
+  assert.match(r.stdout, /1 commit\(s\) newer than the map; refreshing it in the background/);
+  assert.match(r.stdout, /3 file\(s\)\/route\(s\) to describe or re-check, 1 guided flow\(s\) to re-read/);
+  g('config', 'codemap.auto', 'false');
+  assert.match(hook('session-start.mjs', { session_id: sid(), cwd: d }).stdout, /automatic refresh is off/);
+});

@@ -5,6 +5,7 @@ argument-hint: "[path-to-codebase-root] [--refresh]"
 allowed-tools:
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/build.mjs *)
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/describe.mjs *)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/hook.mjs *)
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/open.mjs *)
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/plan.mjs *)
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/recent.mjs *)
@@ -61,6 +62,19 @@ Do only what NEXT asks:
 - check module summaries if the change was large.
 
 A typical refresh after a few hours of work is a handful of worksheet entries. Then mark recent work (step 7), and show it and report (step 8). Always show it, even when nothing changed: the user asked to see their code map.
+
+If background refreshes ran since the last one (see below), the report starts with a line saying so: its counts, `flows` and NEXT then cover everything since the last refresh you did, not just the last commit, and `.cache/changes.json` (which recent.mjs reads) does too.
+
+## Keeping it up to date by itself
+
+Between the times you're asked, the map keeps its structure current without you:
+- **After every commit**, a git post-commit hook starts `refresh.mjs --auto` in the background: re-scan, carry descriptions over, flag what changed, rebuild. No model, no tokens, nothing printed in the user's terminal. Commits landing while one runs make it run once more at the end.
+- **At the start of each Claude Code session**, the plugin's SessionStart hook does the same if the map is behind HEAD (a commit from before the hook existed, a pull, a branch switch).
+- What only a model can do (describing new files and routes, re-checking flagged ones, re-reading flows whose code changed) waits in `codemap/.cache/pending.json`. The SessionStart hook mentions it; the next refresh you run folds it into its NEXT and clears it.
+
+Install the hook on every first map and every refresh (it's idempotent and also covers each repo of a multi-repo map):
+`node ${CLAUDE_SKILL_DIR}/scripts/hook.mjs install <root>`
+An existing post-commit hook is kept as `post-commit.local` and runs first. When it reports `core.hooksPath` (another hook manager such as husky), pass on the line it prints for that manager's post-commit hook instead. Turn it off for a repo with `git config codemap.auto false` (also stops the SessionStart refresh), or remove it with `hook.mjs uninstall <root>`. Skip it for a blueprint: there's no code to follow yet.
 
 ## Workflow (first run)
 
@@ -127,7 +141,7 @@ The codebase root is the argument if one was given, otherwise the current direct
    - If you have an in-app browser or preview tool, pass `--no-open` and open the printed URL there instead, so the map appears right beside the conversation.
    - If this is a remote or headless machine where the user can't reach 127.0.0.1, skip open.mjs and tell them to run `node codemap/serve.mjs` on their own machine, or offer the Claude app route (step 9).
 
-   Then **report.** Give the URL, then describe the architecture you mapped in 3–5 lines, in the user's language, including anything surprising: cycles, god-files, dead areas, coupled subsystems. Always mention the **high-severity Health items** (`graph.health`; the build output and graph.json list them). Hard-coded passwords/keys and endpoints anyone can change data through are things the owner needs to hear about. Also pass on any check the build marks with `!` under `what was checked` (like no endpoints found in code that runs a server): that check had nothing to look at, so a short Health list there isn't a clean bill of health. Never repeat a secret's value. When the build's `NOT MAPPED` line shows many docs or config files, say in one line that the map shows only the kinds of file it names (code, unless `include` says otherwise), so a small map isn't taken for a scan that missed things, and that you can add them. Say that `architecture.json` and `descriptions/` are theirs to edit, and that after more work they can just ask to "update the code map", which re-reads only what changed. Give them those plain words rather than a command: in Claude Code the command is `/vibe-kit:code-map`, and in Codex it's `$code-map`. On a first run, mention in one line that the map stays out of git. In Claude Code, when the build said `CLAUDE.LOCAL.MD  not added`, end by asking once whether future Claude Code sessions in this project should use the map: you'd add a short note to their personal, uncommitted CLAUDE.local.md. Add it (`build.mjs <root> --claude-md`) only on a yes, and don't ask again on later updates if they said no. On an update, start with what changed for what they asked (it's highlighted under **Recent work**).
+   Then **report.** Give the URL, then describe the architecture you mapped in 3–5 lines, in the user's language, including anything surprising: cycles, god-files, dead areas, coupled subsystems. Always mention the **high-severity Health items** (`graph.health`; the build output and graph.json list them). Hard-coded passwords/keys and endpoints anyone can change data through are things the owner needs to hear about. Also pass on any check the build marks with `!` under `what was checked` (like no endpoints found in code that runs a server): that check had nothing to look at, so a short Health list there isn't a clean bill of health. Never repeat a secret's value. When the build's `NOT MAPPED` line shows many docs or config files, say in one line that the map shows only the kinds of file it names (code, unless `include` says otherwise), so a small map isn't taken for a scan that missed things, and that you can add them. Say that `architecture.json` and `descriptions/` are theirs to edit, and that after more work they can just ask to "update the code map", which re-reads only what changed. Give them those plain words rather than a command: in Claude Code the command is `/vibe-kit:code-map`, and in Codex it's `$code-map`. On a first run, mention in one line that the map stays out of git, and in one line that it now updates its structure by itself after each commit (no tokens), while new descriptions wait for the next "update the code map"; say how to turn that off (`git config codemap.auto false`). In Claude Code, when the build said `CLAUDE.LOCAL.MD  not added`, end by asking once whether future Claude Code sessions in this project should use the map: you'd add a short note to their personal, uncommitted CLAUDE.local.md. Add it (`build.mjs <root> --claude-md`) only on a yes, and don't ask again on later updates if they said no. On an update, start with what changed for what they asked (it's highlighted under **Recent work**).
 
 ## 9. Opening the map and asking questions
 

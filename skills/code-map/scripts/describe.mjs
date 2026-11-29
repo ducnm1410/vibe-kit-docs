@@ -133,6 +133,21 @@ function excerpt(lines, start, end, max) {
   return { from: start + 1, to: start + Math.min(end - start, max), lines: body };
 }
 
+// Test files: the names of their test cases are the most precise description of what they check.
+const TEST_FILE = /(\.test\.|\.spec\.|_test\.(go|py)$|(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]+\.py$)/;
+function testCases(p) {
+  if (!TEST_FILE.test(p)) return [];
+  const text = source(p);
+  if (!text) return [];
+  const out = [];
+  const re = /(?:^|[\s;(])(?:test|it|describe|context|suite)(?:\.(?:only|skip|todo|concurrent|each\([^)]*\)))?\s*\(\s*(['"`])((?:\\.|(?!\1).){3,160})\1/gm;
+  let m;
+  while ((m = re.exec(text)) && out.length < 40) out.push(m[2].replace(/\s+/g, ' '));
+  for (const mm of text.matchAll(/^\s*(?:async\s+)?def\s+(test_\w+)/gm)) if (out.length < 40) out.push(mm[1]);
+  for (const mm of text.matchAll(/^func\s+(Test\w+)\s*\(/gm)) if (out.length < 40) out.push(mm[1]);
+  return [...new Set(out)];
+}
+
 /** What a worksheet entry quotes: the whole file when it's very short, otherwise each endpoint's code. */
 function quotesFor(f) {
   const text = source(f.p);
@@ -247,7 +262,7 @@ for (const [nid, list] of byNode) {
         if (q.lines.length <= budget) budget -= q.lines.length; else { q.skip = true; skipped.add(f.p); }
       }
     }
-    out.push('Say what each thing does today ("Say what it does today" in references/writing-descriptions.md). Code quoted under an entry is what it really does: describe that, not what its name suggests, and say plainly when it is a placeholder. "imported by", "sent web requests by" and "named in" list every file the scan saw using it; don\'t say who or what runs or uses something beyond that unless its own code shows it.' + ([...quotes.values()].some((qs) => qs.some((q) => q.lines && !q.skip)) ? ' Values that might be secret are shown as «hidden».' : ''));
+    out.push('Say what each thing does today ("Say what it does today" in references/writing-descriptions.md). Code quoted under an entry is what it really does: describe that, not what its name suggests, and say plainly when it is a placeholder. "imported by", "sent web requests by" and "named in" list every file the scan saw using it; don\'t say who or what runs or uses something beyond that unless its own code shows it. For a test file, name the behaviours its "test cases" line lists (e.g. "Checks that a stale date line blocks the push and that DOCS_SKIP lets it through"), never a generic "checks that X works". When an entry quotes no code and its digest is thin, open the file and read it before writing.' + ([...quotes.values()].some((qs) => qs.some((q) => q.lines && !q.skip)) ? ' Values that might be secret are shown as «hidden».' : ''));
     out.push('');
     let routeCount = 0;
     for (const f of chunk) {
@@ -261,6 +276,8 @@ changed: ${f.review}`);
         const syms = f.s.slice(0, 12).map((s) => `${s[0]}${s[1] === 'function' ? '()' : ''}${s[4] ? ` (${s[4]})` : ''}`);
         out.push(`defines: ${syms.join('; ')}${f.s.length > 12 ? `; … +${f.s.length - 12}` : ''}`);
       }
+      const cases = testCases(f.p);
+      if (cases.length) out.push(`test cases (${cases.length}${cases.length >= 40 ? '+' : ''}): ${cases.slice(0, 25).map((c) => `"${c}"`).join(' · ')}${cases.length > 25 ? ` · … +${cases.length - 25}` : ''}`);
       const u = top(usesOf.get(f.p)), b = top(usedBy.get(f.p));
       if (u) out.push(`uses: ${u}`);
       if (b) out.push(`used by: ${b}`);

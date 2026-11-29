@@ -4,7 +4,13 @@
 // (renames carried over, deleted entries removed, entries whose exports/routes changed flagged
 // with "review"), rebuilds, and reports exactly what is left for Claude to look at.
 //
-// usage: node refresh.mjs [root] [--from-code] [--json] [--unattended]
+// usage: node refresh.mjs [root] [--from-code] [--json] [--unattended] [--auto]
+//
+// --auto is the background run the git post-commit hook (hook.mjs) and the SessionStart hook start: unattended,
+// quiet, one at a time (a run started while another holds the lock asks it to go again). It does the same
+// bookkeeping and rebuild, then saves what is left for a model (flows to re-read, items to describe) in
+// .cache/pending.json instead of printing NEXT. The next ordinary refresh folds pending.json and the changes
+// since the last ordinary refresh into its report and NEXT, then clears it. Blueprints are left alone.
 //
 // --json prints one JSON object (codemap/refresh-result@1): the change counts, the build's own --json
 // result, and NEXT as items with stable codes. In unattended mode (CODEMAP_UNATTENDED=1 or --unattended)
@@ -12,12 +18,14 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { compileGlob, globProblem, parseArgs, mapDir, unattendedMode, printJson, readJsonFile } from './lib/common.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
+const auto = !!args.auto;
+if (auto) args.unattended = true;
 const unattended = unattendedMode(args);
 const SCHEMA = 'codemap/refresh-result@1';
 const root = path.resolve(args._[0] || '.');
@@ -28,8 +36,52 @@ if (!fs.existsSync(graphFile) || !fs.existsSync(archFile)) {
   const msg = 'No existing map here (codemap/graph.json + architecture.json). Do a full run instead.';
   if (args.json) await printJson({ schema: SCHEMA, ok: false, map: false, errors: [msg], build: null, next: [{ code: 'first_map', text: msg }], report: msg }, unattended ? 1 : 0);
   console.log(msg);
-  process.exit(unattended ? 1 : 0);
+  process.exit(unattended && !auto ? 1 : 0);
 }
+const cacheDir = path.join(outDir, '.cache');
+const pendingFile = path.join(cacheDir, 'pending.json');
+const changesFile = path.join(cacheDir, 'changes.json');
+const lockFile = path.join(cacheDir, 'refresh.lock');
+const rerunFile = path.join(cacheDir, 'refresh.rerun');
+fs.mkdirSync(cacheDir, { recursive: true });
+
+// one refresh at a time: a background run (--auto) and an ordinary one must not reconcile descriptions together
+function takeLock() {
+  for (let i = 0; i < 2; i++) {
+    try { fs.writeFileSync(lockFile, JSON.stringify({ pid: process.pid, at: Date.now() }), { flag: 'wx' }); return true; }
+    catch (e) {
+      if (e.code !== 'EEXIST') return true; // can't lock (read-only folder?): go ahead, as before locks existed
+      let held = null;
+      try { held = JSON.parse(fs.readFileSync(lockFile, 'utf8')); } catch {}
+      let alive = false;
+      try { if (held?.pid) { process.kill(held.pid, 0); alive = true; } } catch (err) { alive = err.code === 'EPERM'; }
+      if (alive && Date.now() - (held.at || 0) < 15 * 60 * 1000) return false;
+      fs.rmSync(lockFile, { force: true }); // left by a run that died
+    }
+  }
+  return false;
+}
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+let locked = takeLock();
+if (!locked && auto) {
+  try { fs.writeFileSync(rerunFile, ''); } catch {}
+  console.log('code map: a refresh is already running; it will run once more when it finishes');
+  process.exit(0);
+}
+for (let waited = 0; !locked && waited < 180000; waited += 1000) { sleep(1000); locked = takeLock(); }
+process.on('exit', () => {
+  try { if (JSON.parse(fs.readFileSync(lockFile, 'utf8')).pid === process.pid) fs.rmSync(lockFile, { force: true }); } catch {}
+  // commits landed while this background run was busy: go again, so the map ends at the latest commit
+  if (auto && fs.existsSync(rerunFile)) {
+    try {
+      fs.rmSync(rerunFile, { force: true });
+      spawn(process.execPath, process.argv.slice(1), { detached: true, stdio: 'ignore', cwd: process.cwd(), env: process.env }).unref();
+    } catch {}
+  }
+});
+let pending = null;
+try { pending = readJsonFile(pendingFile); } catch {}
+
 const old = readJsonFile(graphFile);
 const arch = readJsonFile(archFile);
 // build.mjs with --json, read back: the result as data, and its report exactly as build prints it
@@ -44,6 +96,10 @@ function runBuild(...extra) {
 
 // A blueprint is redrawn from plan.json, not from code. --from-code maps the real code instead
 // (plan.json is kept, so the blueprint can be drawn again with plan.mjs + build.mjs).
+if (old.meta?.blueprint && auto) {
+  console.log('code map: this is a blueprint (drawn from plan.json), so it is not refreshed automatically');
+  process.exit(0);
+}
 if (old.meta?.blueprint && !args['from-code']) {
   const next = 'This map is a blueprint, redrawn from codemap/plan.json. Edit plan.json and architecture.json to change the plan. Once the code exists, run refresh.mjs --from-code for a map of the real code; plan.json stays.';
   let planOut;
@@ -187,8 +243,11 @@ function stepFile(node) {
   return null;
 }
 const staleFlows = [];
+const liveFlows = new Set();
+const flowKey = (f) => `${f.source}:${f.id}`;
 function checkFlows(list, source) {
   for (const fl of Array.isArray(list) ? list : []) {
+    if (fl?.id) liveFlows.add(flowKey({ id: fl.id, source }));
     const why = new Set();
     for (const st of Array.isArray(fl?.steps) ? fl.steps : []) {
       const f = stepFile(st?.node);
@@ -206,14 +265,45 @@ try {
   const cf = path.join(outDir, 'custom-flows.json');
   if (fs.existsSync(cf)) checkFlows(readJsonFile(cf).flows, 'custom-flows.json');
 } catch { /* the build reports an invalid custom-flows.json */ }
+// flows that background runs (--auto) flagged since the last ordinary refresh, and that still exist
+for (const f of Array.isArray(pending?.flows) ? pending.flows : []) {
+  if (!f?.id || !liveFlows.has(flowKey(f))) continue;
+  const cur = staleFlows.find((x) => flowKey(x) === flowKey(f));
+  if (cur) cur.changed = [...new Set([...(f.changed || []), ...cur.changed])];
+  else staleFlows.push({ id: f.id, title: f.title, source: f.source, changed: [...(f.changed || [])] });
+}
 
-// what changed since the last build, for recent.mjs (marking recent work on the map)
-fs.writeFileSync(path.join(outDir, '.cache', 'changes.json'), JSON.stringify({
+// what changed since the last build, for recent.mjs (marking recent work on the map). After background runs,
+// it covers everything since the last ordinary refresh: their changes.json files are folded together.
+let changes = {
   since: old.meta.generatedAt, at: new Date().toISOString(),
   files: { new: created, edited: edited.filter((p) => !created.includes(p)), moved: [...renames].map(([a, b]) => ({ from: a, to: b })), deleted },
   routes: { new: [...newRoutes], removed: goneRoutes.filter((k) => !routeMoves.has(k)), moved: [...routeMoves].map(([a, b]) => ({ from: a, to: b })) },
   flowsToReview: staleFlows,
-}, null, 2));
+};
+if (pending) {
+  try {
+    const prev = readJsonFile(changesFile);
+    const u = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...b])];
+    const fNew = u(prev.files?.new, changes.files.new).filter((p) => now.has(p));
+    changes = {
+      ...changes,
+      since: pending.since || prev.since || changes.since,
+      files: {
+        new: fNew,
+        edited: u(prev.files?.edited, changes.files.edited).filter((p) => now.has(p) && !fNew.includes(p)),
+        moved: [...(prev.files?.moved || []), ...changes.files.moved].filter((m) => now.has(m.to)),
+        deleted: u(prev.files?.deleted, changes.files.deleted).filter((p) => !now.has(p)),
+      },
+      routes: {
+        new: u(prev.routes?.new, changes.routes.new).filter((k) => newRouteKeys.has(k)),
+        removed: u(prev.routes?.removed, changes.routes.removed).filter((k) => !newRouteKeys.has(k)),
+        moved: [...(prev.routes?.moved || []), ...changes.routes.moved].filter((m) => newRouteKeys.has(m.to)),
+      },
+    };
+  } catch { /* no earlier changes.json: this run's changes stand alone */ }
+}
+fs.writeFileSync(changesFile, JSON.stringify(changes, null, 2));
 
 // ---------- 5. rebuild (no tokens) ----------
 const built = runBuild();
@@ -221,10 +311,33 @@ const buildOut = built.text;
 const buildOk = built.ok;
 const B = built.result; // null only if the build crashed before it could report
 
+// a background run stops here: it saves what is left for a model and says so in one line
+if (auto) {
+  const d = B?.descriptions;
+  const left = {
+    since: pending?.since || old.meta.generatedAt,
+    runs: (pending?.runs || 0) + 1,
+    lastRun: new Date().toISOString(),
+    buildOk,
+    flows: staleFlows,
+    describe: d ? { files: d.files.total - d.files.described, routes: d.routes.total - d.routes.described, review: d.review || 0 } : null,
+    unassigned: B?.files?.unassigned || 0,
+  };
+  fs.writeFileSync(pendingFile, JSON.stringify(left, null, 2));
+  const todo = (left.describe ? left.describe.files + left.describe.routes + left.describe.review : 0);
+  console.log(`code map: refreshed in the background (+${created.length} new, −${deleted.length} deleted, ${edited.length} edited file(s))${buildOk ? '' : ', but the build failed'}; ` +
+    (todo || staleFlows.length || left.unassigned ? `left for the next "update the code map": ${todo} to describe or re-check, ${staleFlows.length} flow(s) to re-read${left.unassigned ? `, ${left.unassigned} unassigned file(s)` : ''}` : 'nothing left to do'));
+  process.exit(0);
+}
+
 // ---------- 6. report ----------
 const since = new Date(old.meta.generatedAt);
 const L = [];
 L.push(`Code Map refresh — last map ${since.toLocaleString()}`);
+if (pending) {
+  const c = changes.files;
+  L.push(`  ${pending.runs || 1} background refresh(es) after commits since ${new Date(pending.since || old.meta.generatedAt).toLocaleString()} already did the bookkeeping; since then in all: +${c.new.length} new · −${c.deleted.length} deleted · ${c.moved.length} moved · ${c.edited.length} edited (flows they flagged are included below)`);
+}
 L.push(`  files   +${created.length} new · −${deleted.length} deleted · ${renames.size} moved/renamed (descriptions carried over) · ${edited.length} edited, ${digestChanged.length} with changed exports/routes`);
 L.push(`  routes  +${newRoutes.size} new · −${goneRoutes.length - routeMoves.size} removed · ${routeMoves.size} re-pathed (descriptions carried over)`);
 L.push(`  descriptions: ${carried + routeCarried} carried over, ${pruned + routePruned} removed, ${flagged} flagged for review`);
@@ -253,6 +366,8 @@ if (largeChange) todo.push({ code: 'review_structure', text: 'This is a large ch
 todo.push({ code: 'recent_work', text: 'Mark recent work: run recent.mjs, rewrite recent-work.json for what was just worked on (an empty "tasks" list if nothing was), then run build.mjs.' });
 L.push('NEXT');
 todo.forEach((t, i) => L.push(`  ${i + 1}. ${t.text}`));
+// what the background runs left is now in this report's NEXT
+fs.rmSync(pendingFile, { force: true });
 if (!args.json) console.log(L.join('\n'));
 else {
   await printJson({
@@ -270,6 +385,7 @@ else {
       flowsToReview: staleFlows.length,
       large: largeChange,
       fingerprints: !!before.values().next().value?.h,
+      backgroundRuns: pending ? { runs: pending.runs || 1, since: pending.since || null } : null,
     },
     newFilesByDirectory: [...byDir.entries()].sort((a, b) => b[1] - a[1]).map(([dir, files]) => ({ dir, files })),
     changesFile: 'codemap/.cache/changes.json',

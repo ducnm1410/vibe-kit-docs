@@ -660,8 +660,10 @@ for (const name of ['serve.mjs', 'page-safety.mjs']) {
   fs.rmSync(path.join(outDir, name), { force: true });
   fs.writeFileSync(path.join(outDir, name), bytes);
 }
-// a blueprint can be changed from the map: serve.mjs redraws it with this skill's plan.mjs and build.mjs
-if (scan.blueprint) { fs.mkdirSync(path.join(outDir, '.cache'), { recursive: true }); fs.writeFileSync(path.join(outDir, '.cache', 'skill.json'), JSON.stringify({ dir: SKILL_DIR })); }
+// where this skill lives: serve.mjs redraws a blueprint changed from the map with its plan.mjs and build.mjs,
+// and the post-commit hook (hook.mjs) refreshes the map with its refresh.mjs
+fs.mkdirSync(path.join(outDir, '.cache'), { recursive: true });
+fs.writeFileSync(path.join(outDir, '.cache', 'skill.json'), JSON.stringify({ dir: SKILL_DIR }));
 function escapeHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 
 const hs = graph.health?.summary;
@@ -711,7 +713,7 @@ else {
       path.join(outDir, '.gitignore'), path.join(outDir, 'graph.json'), path.join(outDir, 'index.html'),
       ...(args.artifact ? [path.join(outDir, 'artifact.html')] : []),
       path.join(outDir, 'query.mjs'), path.join(outDir, 'serve.mjs'), path.join(outDir, 'page-safety.mjs'),
-      ...(scan.blueprint ? [path.join(outDir, '.cache', 'skill.json')] : []),
+      path.join(outDir, '.cache', 'skill.json'),
     ].map(relPath),
     report: report.join('\n'),
   }));

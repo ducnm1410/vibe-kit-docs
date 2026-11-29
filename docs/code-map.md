@@ -1,6 +1,6 @@
 # code-map: interactive code map
 
-> Last updated: 2026-11-28
+> Last updated: 2026-11-29
 
 Builds `codemap/index.html`: one zoomable page in which every block, file and route has a name and a one-line plain-language description, linked by imports and HTTP requests. It has an Ask box for Q&A, step-by-step guided flows, a "Start here" tour, and a health check. The `codemap/` folder is gitignored automatically, so it never gets committed.
 
@@ -50,3 +50,13 @@ A repo with a `floorplan/` folder (the old map) is migrated to `codemap/` automa
 ## Flows stay correct
 
 Every refresh lists the flows whose steps pass through a file or route that was edited, moved or deleted since the last build, and Claude re-reads and fixes those flows (`review_flows` in the refresh's NEXT list). New entry points (a new write action, job or webhook) get a new flow. Anything not covered by a flow can be asked in the Ask bar, or saved as a flow with **Flows → Request a new flow**.
+
+## Keeps itself up to date
+
+After the first build, the map updates its structure on its own, without tokens:
+
+- **After every commit:** a git `post-commit` hook (installed by the skill, in the shared `.git/hooks`) runs `refresh.mjs --auto` in the background. The commit isn't slowed.
+- **At the start of each Claude Code session:** if the map is behind HEAD (a pull, a branch switch), the SessionStart hook refreshes it in the background.
+- **What needs a model** (descriptions for new files and routes, flows whose code changed) waits in `codemap/.cache/pending.json`. Claude is told about it at session start, and the next "update the code map" finishes it.
+
+Turn it off for a repo: `git config codemap.auto false` (or `CODEMAP_AUTO=0 git commit …` once). Remove the hook: `node <skill>/scripts/hook.mjs uninstall .`. An existing `post-commit` hook is kept as `post-commit.local` and still runs first. Under another hook manager (`core.hooksPath`, e.g. husky), `hook.mjs install` prints the line to add to its post-commit hook.

@@ -1,4 +1,5 @@
-// Shared helpers for vibe-kit hooks. Every hook exits silently (0) in a repo without .docs-kit.json.
+// Shared helpers for vibe-kit hooks. Every hook exits silently (0) in a repo without .docs-kit.json, except that
+// SessionStart also looks after a code map (codemap/) when there is one.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,9 +22,13 @@ export function sessionLog(sessionId) {
   return path.join(dir, `${safe}.files`);
 }
 
-export function gateModule() {
+export function pluginPath(rel) {
   const root = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-  return path.join(root, 'skills/docs-kit/scripts/docs-gate.mjs');
+  return path.join(root, rel);
+}
+
+export function gateModule() {
+  return pluginPath('skills/docs-kit/scripts/docs-gate.mjs');
 }
 
 // Path relative to the repo root; tolerates symlinks (macOS: /var ⇔ /private/var) and deleted files.

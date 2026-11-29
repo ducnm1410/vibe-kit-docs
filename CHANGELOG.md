@@ -2,6 +2,18 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [0.5.0] - 2026-11-29
+
+### Added
+- **The code map keeps itself up to date.** A git post-commit hook (`scripts/hook.mjs install`, run by the skill on every first map and refresh) starts `refresh.mjs --auto` in the background after each commit: re-scan, carry descriptions over, flag what changed, rebuild — no tokens, the commit isn't slowed. The SessionStart hook does the same when the map is behind HEAD (pulls, branch switches, commits before the hook), even in repos without `.docs-kit.json`.
+- What only a model can do (new descriptions, flagged entries, flows whose code changed) is kept in `codemap/.cache/pending.json`; SessionStart mentions it, and the next ordinary refresh folds it, and all changes since the last ordinary refresh, into its report and NEXT (`changes.backgroundRuns` in `--json`).
+- Refreshes take a lock, so a background run and an ordinary one never reconcile descriptions together; commits landing during a background run make it run once more.
+- Off per repo with `git config codemap.auto false` (or `CODEMAP_AUTO=0` once); `hook.mjs uninstall` removes the hook. An existing post-commit hook is kept as `post-commit.local` and runs first.
+
+### Changed
+- `build.mjs` records the skill's folder in `codemap/.cache/skill.json` for every map, not only blueprints.
+- `describe.mjs` worksheets list a test file's test-case names, and ask for descriptions that name the behaviours checked, not a generic "checks that X works".
+
 ## [0.4.0] - 2026-11-28
 
 ### Changed

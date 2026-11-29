@@ -1,29 +1,84 @@
 // SessionStart: if the repo has .docs-kit.json, add a short summary to context: docs rules, docs language, where the
-// handoff lives, the code map, and docs currently out of step with uncommitted changes. No config ⇒ silent.
+// handoff lives, and docs currently out of step with uncommitted changes. If there's a code map (codemap/ here or up
+// to 3 folders above), point at it, refresh it in the background when commits landed since it was built (no tokens),
+// and pass on what earlier background refreshes left for a model. Neither ⇒ silent.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readInput, repoRoot, gateModule } from './lib.mjs';
+import { execFileSync, spawn } from 'node:child_process';
+import { readInput, repoRoot, gateModule, pluginPath } from './lib.mjs';
 
 const input = await readInput();
-const root = repoRoot(input.cwd);
-if (!root || !fs.existsSync(path.join(root, '.docs-kit.json'))) process.exit(0);
+const cwd = input.cwd || process.cwd();
+const root = repoRoot(cwd);
+const out = [];
 
-const { loadConfig, runGate, changedFiles } = await import(gateModule());
-let cfg;
-try { cfg = loadConfig(root); } catch (e) {
-  process.stderr.write(`[vibe-kit] .docs-kit.json is invalid — skipping the docs gate: ${e.message}\n`);
-  process.exit(0);
+if (root && fs.existsSync(path.join(root, '.docs-kit.json'))) {
+  const { loadConfig, runGate, changedFiles } = await import(gateModule());
+  let cfg = null;
+  try { cfg = loadConfig(root); } catch (e) {
+    process.stderr.write(`[vibe-kit] .docs-kit.json is invalid — skipping the docs gate: ${e.message}\n`);
+  }
+  if (cfg) {
+    out.push('[vibe-kit] This repo keeps docs in step with code (.docs-kit.json):');
+    for (const r of cfg.rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ update ${r.docs.join(' / ')}`);
+    if (cfg.rules.length > 12) out.push(`- … +${cfg.rules.length - 12} more rules`);
+    if (cfg.always.length) out.push(`- any code change ⇒ update ${cfg.always.join(', ')}`);
+    if (cfg.language) out.push(`Docs language: ${cfg.language} (write and update docs in this language).`);
+    if (cfg.handoff) out.push(`Session handoff: read ${cfg.handoff} before starting.`);
+    try {
+      const res = runGate({ root, cfg, files: changedFiles(root, {}) });
+      if (!res.ok) out.push(`Out of step: ${res.problems.length} place(s) where docs lag uncommitted code changes (run /vibe-kit:docs-kit check).`);
+    } catch { /* ignore: not this session's problem */ }
+  }
 }
-const out = ['[vibe-kit] This repo keeps docs in step with code (.docs-kit.json):'];
-for (const r of cfg.rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ update ${r.docs.join(' / ')}`);
-if (cfg.rules.length > 12) out.push(`- … +${cfg.rules.length - 12} more rules`);
-if (cfg.always.length) out.push(`- any code change ⇒ update ${cfg.always.join(', ')}`);
-if (cfg.language) out.push(`Docs language: ${cfg.language} (write and update docs in this language).`);
-if (cfg.handoff) out.push(`Session handoff: read ${cfg.handoff} before starting.`);
-if (fs.existsSync(path.join(root, 'codemap/graph.json'))) out.push('Code map: run `node codemap/query.mjs find "<words>"` before searching the code.');
-try {
-  const res = runGate({ root, cfg, files: changedFiles(root, {}) });
-  if (!res.ok) out.push(`Out of step: ${res.problems.length} place(s) where docs lag uncommitted code changes (run /vibe-kit:docs-kit check).`);
-} catch { /* ignore: not this session's problem */ }
-process.stdout.write(out.join('\n') + '\n');
+
+try { out.push(...codeMapNotes()); } catch { /* the map is a convenience: never break a session over it */ }
+
+if (out.length) process.stdout.write(out.join('\n') + '\n');
 process.exit(0);
+
+function codeMapNotes() {
+  let dir = root || cwd;
+  for (let i = 0; i < 3 && !fs.existsSync(path.join(dir, 'codemap/graph.json')); i++) dir = path.dirname(dir);
+  const map = path.join(dir, 'codemap');
+  if (!fs.existsSync(path.join(map, 'graph.json'))) return [];
+  const notes = [];
+  const where = path.relative(cwd, map) || 'codemap';
+  notes.push(`${out.length ? '' : '[vibe-kit] '}Code map: run \`node ${where}/query.mjs find "<words>"\` before searching the code.`);
+  const g = JSON.parse(fs.readFileSync(path.join(map, 'graph.json'), 'utf8'));
+  if (g.meta?.blueprint) return notes;
+
+  const git = (repo, args) => { try { return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+  let behind = 0;
+  for (const r of g.meta?.repos || []) {
+    const repo = path.join(dir, r.path);
+    const head = r.head && git(repo, ['rev-parse', 'HEAD']);
+    if (!head || head === r.head) continue;
+    behind += Number(git(repo, ['rev-list', '--count', `${r.head}..${head}`])) || 1;
+  }
+  const off = process.env.CODEMAP_AUTO === '0' || git(dir, ['config', '--get', 'codemap.auto']) === 'false';
+  const lock = path.join(map, '.cache/refresh.lock');
+  const busy = fs.existsSync(lock) && Date.now() - fs.statSync(lock).mtimeMs < 15 * 60 * 1000;
+  const refresh = pluginPath('skills/code-map/scripts/refresh.mjs');
+  if (behind && busy) notes.push(`Code map: ${behind} commit(s) newer than the map; a background refresh is already running.`);
+  else if (behind && !off && fs.existsSync(refresh)) {
+    spawn(process.execPath, [refresh, dir, '--auto'], { cwd: dir, detached: true, stdio: 'ignore' }).unref();
+    notes.push(`Code map: ${behind} commit(s) newer than the map; refreshing it in the background now (no tokens).`);
+  } else if (behind) notes.push(`Code map: ${behind} commit(s) newer than the map (automatic refresh is off here).`);
+
+  let p = null;
+  try { p = JSON.parse(fs.readFileSync(path.join(map, '.cache/pending.json'), 'utf8')); } catch {}
+  if (p) {
+    const d = p.describe || {};
+    const describe = (d.files || 0) + (d.routes || 0) + (d.review || 0), flows = (p.flows || []).length;
+    if (describe || flows || p.unassigned || p.buildOk === false) {
+      const parts = [];
+      if (describe) parts.push(`${describe} file(s)/route(s) to describe or re-check`);
+      if (flows) parts.push(`${flows} guided flow(s) to re-read`);
+      if (p.unassigned) parts.push(`${p.unassigned} new file(s) outside every part`);
+      if (p.buildOk === false) parts.push('a build that failed');
+      notes.push(`Code map: background refreshes after commits left ${parts.join(', ')}. Its structure is current, but those descriptions may be missing or out of date; /vibe-kit:code-map (update) finishes them. Mention this to the user once when the map comes up.`);
+    }
+  }
+  return notes;
+}

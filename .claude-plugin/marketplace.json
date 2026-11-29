@@ -11,7 +11,7 @@
       "name": "vibe-kit",
       "source": "./",
       "description": "Bootstrap docs and keep them in step with code: docs-kit · docs · code-map · diagram + automatic hooks.",
-      "version": "0.4.0"
+      "version": "0.5.0"
     }
   ]
 }
