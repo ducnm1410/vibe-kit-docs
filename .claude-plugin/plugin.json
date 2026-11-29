@@ -1,7 +1,7 @@
 {
   "name": "vibe-kit",
   "version": "0.6.0",
-  "description": "Docs toolkit for any project: bootstrap a complete doc set, keep docs in step with code via hooks and a docs gate, an interactive code map, and static diagrams.",
+  "description": "Docs that keep up with your code, for any AI coding agent: a complete doc set, a docs gate in git, a self-updating interactive code map you can ask with any agent or model, and polished diagrams.",
   "author": {
     "name": "ducnm1410"
   },
