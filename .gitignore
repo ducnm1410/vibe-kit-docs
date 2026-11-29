@@ -1,5 +1,5 @@
 node_modules/
 .DS_Store
-codemap/
+/codemap/
 **/__pycache__/
 *.pyc
