@@ -9,6 +9,7 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 - **Ask from the code map with any agent or model.** New engines in `serve.mjs`: Gemini CLI, Qwen Code and Cursor (each in its read-only mode); `--agent-cmd` for any other agent CLI (prompt on stdin, answer on stdout); `--api-base` + `--model` for any OpenAI-compatible API (OpenAI, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio…), with read-only tools the server runs itself and never on secret files.
 - `node codemap/query.mjs status`: any agent can check whether the map is current; a map behind HEAD starts its background refresh.
 
+- README overview diagram (`docs/images/vibe-kit-overview.svg`, source `vibe-kit-overview.html`): agent → skills → docs and code map, with the git hooks and session-start hook that keep them current.
 - CI for the kit itself (`.github/workflows/test.yml`): `npm test` and `npm run check` on Linux, macOS and Windows.
 
 ### Changed

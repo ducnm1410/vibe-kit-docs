@@ -6,6 +6,10 @@ One command builds the whole doc set for a repo (README, CLAUDE.md, architecture
 
 > Last updated: 2026-11-29 · Version 0.6.0 · [Changelog](CHANGELOG.md)
 
+<p align="center">
+  <img src="docs/images/vibe-kit-overview.svg" width="100%" alt="How vibe-kit works: your coding agent (Claude Code, Codex, Gemini, Cursor, Copilot…) calls four skills — diagram, docs-kit, docs, code-map — that write the docs and build the code map. On every commit and push, git hooks block a push while docs are stale and refresh the code map; a session-start hook gives the agent the docs rules and map status.">
+</p>
+
 ## What's in the plugin
 
 | Skill | Call | What it does |
