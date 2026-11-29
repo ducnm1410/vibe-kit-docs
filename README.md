@@ -119,4 +119,4 @@ docs/               the plugin's own documentation
 
 ## License
 
-The source code belongs to ducnm1410, for internal use. Some components are based on open-source code: original licenses in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The source code belongs to ducnm1410, for internal use. Some components are based on open-source code: original licenses in [.upstream-licenses/](.upstream-licenses/README.md).

@@ -4,6 +4,5 @@ The source code in this repository is for the personal and internal use of its o
 Copying, redistribution or any other use without prior written consent is not permitted.
 
 Some components are derived from open-source code and remain under their original licenses
-(mostly MIT). The list and full license texts are in THIRD_PARTY_NOTICES.md and the
-.upstream-licenses/ directory. Those licenses apply to the corresponding code and are not
-replaced by the terms above.
+(mostly MIT). The list and full license texts are in the .upstream-licenses/ directory.
+Those licenses apply to the corresponding code and are not replaced by the terms above.

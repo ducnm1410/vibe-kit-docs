@@ -16,7 +16,7 @@
 | `skills/code-map/tests/` | code-map tests |
 | `tests/` | Hook tests |
 | `tools/check.mjs` | Self-check before release |
-| `.upstream-licenses/` + `THIRD_PARTY_NOTICES.md` | Original licenses that must be kept |
+| `.upstream-licenses/` | Original licenses that must be kept (`README.md` lists which component each covers) |
 
 ## Running the checks
 
@@ -53,4 +53,4 @@ Open a new session in a test repo, run `/vibe-kit:docs-kit init`, edit a code fi
 
 ## Code provenance
 
-Some skills are derived from MIT open-source code. When editing, leave `THIRD_PARTY_NOTICES.md` and `.upstream-licenses/` intact: that is a condition of the original licenses.
+Some skills are derived from MIT open-source code. When editing, leave `.upstream-licenses/` intact: that is a condition of the original licenses.
