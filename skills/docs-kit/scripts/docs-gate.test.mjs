@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 const spawnSyncNode = (args) => spawnSync('node', args, { encoding: 'utf8', env: { ...process.env, DOCS_SKIP: '' } });
 import { globToRegExp, matchAny, runGate, loadConfig, formatReport } from './docs-gate.mjs';
 
-const GATE = new URL('./docs-gate.mjs', import.meta.url).pathname;
+const GATE = fileURLToPath(new URL('./docs-gate.mjs', import.meta.url));
 
 test('glob: ** · * · {a,b} · bare folder', () => {
   assert.ok(globToRegExp('api/**').test('api/a/b.ts'));
@@ -98,6 +98,7 @@ test('CLI: default mode reads uncommitted files', () => {
 // ---------- 0.3.0: date formats · git hooks · pre-push ----------
 import { parseStampDate, installHook, uninstallHook } from './docs-gate.mjs';
 
+import { fileURLToPath } from 'node:url';
 const G = ['-c', 'user.email=a@b', '-c', 'user.name=a', '-c', 'commit.gpgsign=false'];
 const sh = (cwd, ...args) => execFileSync('git', [...G, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 

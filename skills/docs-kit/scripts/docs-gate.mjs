@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { fileURLToPath } from 'node:url';
 export const CONFIG_FILE = '.docs-kit.json';
 
 // ---------- glob ----------
@@ -364,5 +365,5 @@ async function main() {
   process.exit(res.ok ? 0 : 1);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) main().catch((e) => { console.error('docs-gate:', e.message); process.exit(2); });

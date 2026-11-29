@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { git, mapDir, parseArgs, printJson, readJsonFile } from './lib/common.mjs';
 
+import { fileURLToPath } from 'node:url';
 const MARK = 'vibe-kit code-map hook';
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
@@ -72,7 +73,7 @@ for (const repo of repos) {
   const h = hookFile(repo);
   const r = { repo: rel(repo) };
   if (h.managed) {
-    Object.assign(r, { ok: false, installed: false, note: `core.hooksPath is "${h.managed}" (another hook manager): add this to its post-commit hook instead — node "${path.resolve(path.dirname(new URL(import.meta.url).pathname), 'refresh.mjs')}" "${root}" --auto &` });
+    Object.assign(r, { ok: false, installed: false, note: `core.hooksPath is "${h.managed}" (another hook manager): add this to its post-commit hook instead — node "${path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'refresh.mjs')}" "${root}" --auto &` });
   } else if (cmd === 'install') {
     const f = h.file;
     fs.mkdirSync(path.dirname(f), { recursive: true });

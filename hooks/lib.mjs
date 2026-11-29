@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
+import { fileURLToPath } from 'node:url';
 export async function readInput() {
   let raw = '';
   for await (const c of process.stdin) raw += c;
@@ -23,7 +24,7 @@ export function sessionLog(sessionId) {
 }
 
 export function pluginPath(rel) {
-  const root = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const root = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   return path.join(root, rel);
 }
 

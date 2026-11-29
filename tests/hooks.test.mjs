@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = { ...process.env, CLAUDE_PLUGIN_ROOT: ROOT };
 delete env.DOCS_SKIP;
 const hook = (name, input) => spawnSync('node', [path.join(ROOT, 'hooks', name)], { input: JSON.stringify(input), env, encoding: 'utf8' });

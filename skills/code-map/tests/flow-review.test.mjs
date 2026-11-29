@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const SCRIPTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'scripts');
+import { fileURLToPath } from 'node:url';
+const SCRIPTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts');
 const run = (script, root, ...args) => execFileSync('node', [path.join(SCRIPTS, script), root, ...args], { encoding: 'utf8', env: { ...process.env, CODEMAP_UNATTENDED: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
 
 test('refresh flags flows whose steps pass through edited, moved or deleted code', () => {

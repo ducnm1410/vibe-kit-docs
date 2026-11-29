@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const SCRIPTS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'scripts');
+import { fileURLToPath } from 'node:url';
+const SCRIPTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts');
 const env = { ...process.env, CODEMAP_UNATTENDED: '', CODEMAP_AUTO: '' };
 const run = (script, root, ...args) => execFileSync('node', [path.join(SCRIPTS, script), root, ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
 const gitc = (root, ...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: root, encoding: 'utf8', env: { ...env, CODEMAP_HOOK_WAIT: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });

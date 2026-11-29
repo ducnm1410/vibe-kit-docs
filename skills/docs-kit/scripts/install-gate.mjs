@@ -10,11 +10,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
+import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--hook') || '.');
 const opt = (k) => args.includes(k);
 const hookArg = args.includes('--hook') ? args[args.indexOf('--hook') + 1] : null;
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const tpl = path.join(here, '..', 'templates');
 
 const plan = [

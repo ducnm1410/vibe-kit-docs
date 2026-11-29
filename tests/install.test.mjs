@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const install = (home, ...args) => execFileSync('node', [path.join(ROOT, 'install.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, VIBEKIT_HOME: home } });
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const SKILLS = fs.readdirSync(path.join(ROOT, 'skills')).filter((s) => fs.existsSync(path.join(ROOT, 'skills', s, 'SKILL.md')));
