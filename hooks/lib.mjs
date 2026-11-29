@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 export async function readInput() {
   let raw = '';
   for await (const c of process.stdin) raw += c;
@@ -28,8 +28,9 @@ export function pluginPath(rel) {
   return path.join(root, rel);
 }
 
+/** The docs gate, as a URL for import(): on Windows a bare C:\\… path is not a valid module specifier. */
 export function gateModule() {
-  return pluginPath('skills/docs-kit/scripts/docs-gate.mjs');
+  return pathToFileURL(pluginPath('skills/docs-kit/scripts/docs-gate.mjs')).href;
 }
 
 // Path relative to the repo root; tolerates symlinks (macOS: /var ⇔ /private/var) and deleted files.

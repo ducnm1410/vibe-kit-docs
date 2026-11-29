@@ -135,7 +135,8 @@ test('install-hook: pre-push in the shared .git/hooks, works in every worktree, 
   // a worktree shares the same hook
   const wt = path.join(path.dirname(root), path.basename(root) + '-wt');
   sh(root, 'worktree', 'add', '-q', wt, '-b', 'feature');
-  assert.equal(sh(wt, 'rev-parse', '--git-common-dir'), path.join(fs.realpathSync(root), '.git'));
+  // the same folder, however it is spelled (Windows: 8.3 short names, forward slashes)
+  assert.equal(fs.realpathSync.native(sh(wt, 'rev-parse', '--git-common-dir')), fs.realpathSync.native(path.join(root, '.git')));
   // reinstall is idempotent; uninstall restores the old hook
   assert.equal(installHook(root, 'pre-push').ok, true);
   uninstallHook(root);
