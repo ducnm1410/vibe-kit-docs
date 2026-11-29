@@ -33,9 +33,10 @@ export function gateModule() {
   return pathToFileURL(pluginPath('skills/docs-kit/scripts/docs-gate.mjs')).href;
 }
 
-// Path relative to the repo root; tolerates symlinks (macOS: /var ⇔ /private/var) and deleted files.
+// Path relative to the repo root; tolerates symlinks (macOS: /var ⇔ /private/var), Windows 8.3 short names
+// (RUNNER~1 ⇔ runneradmin; only the native realpath expands them) and deleted files.
 export function relToRoot(root, f) {
-  const real = (p) => { try { return fs.realpathSync(p); } catch { try { return path.join(fs.realpathSync(path.dirname(p)), path.basename(p)); } catch { return p; } } };
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch { try { return path.join(fs.realpathSync.native(path.dirname(p)), path.basename(p)); } catch { return p; } } };
   const abs = path.isAbsolute(f) ? real(f) : path.join(root, f);
   const rel = path.relative(real(root), abs);
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : null;
