@@ -16,7 +16,7 @@ const walk = (d, out = []) => {
   return out;
 };
 const files = walk(ROOT);
-const rel = (p) => path.relative(ROOT, p);
+const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/'); // forward slashes on every OS, so the patterns below match on Windows too
 
 // 1. manifest
 for (const m of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'hooks/hooks.json']) {
