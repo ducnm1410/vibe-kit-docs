@@ -391,7 +391,8 @@ function codexRun(body, mode) {
 /** A command line as program + arguments, honouring "double" and 'single' quotes. It never goes through a shell. */
 function splitCommand(line) {
   const out = [];
-  for (const m of String(line || '').matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g)) out.push(m[1] != null ? m[1].replace(/\\(.)/g, '$1') : m[2] ?? m[3]);
+  // inside "double quotes" only \" is an escape, so Windows paths keep their backslashes
+  for (const m of String(line || '').matchAll(/"((?:\\"|[^"])*)"|'([^']*)'|(\S+)/g)) out.push(m[1] != null ? m[1].replace(/\\"/g, '"') : m[2] ?? m[3]);
   return out;
 }
 /** The prompt for an agent that isn't held to a schema: the instructions, the conversation so far, the schema, the question. */

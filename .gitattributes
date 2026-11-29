@@ -1,0 +1,7 @@
+# LF everywhere: tests read sources byte for byte, and shell hooks break with CRLF
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
