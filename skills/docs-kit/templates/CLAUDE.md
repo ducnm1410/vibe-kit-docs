@@ -19,7 +19,7 @@
 
 ## Workflow for every change (mandatory — details: [.claude/rules/docs-process.md](.claude/rules/docs-process.md))
 
-1. **Docs ship with the code (by the time you push).** The "what changed ⇒ which doc to update" table lives in `.docs-kit.json`; the gate `node scripts/docs-gate.mjs` checks it (Claude Code hook at the end of each turn + git pre-push for the whole branch + CI). Intermediate commits (e.g. TDD steps) may land without docs. Docs describe the CURRENT STATE; numbers are re-measured.
+1. **Docs ship with the code (by the time you push).** The "what changed ⇒ which doc to update" table lives in `.docs-kit.json`; the gate `node scripts/docs-gate.mjs` checks it (Claude Code hook at the end of each turn + git pre-push for the whole branch + CI). Intermediate commits (e.g. TDD steps) may land without docs. Docs describe the CURRENT STATE; numbers are re-measured; a changed flow is changed in its Mermaid diagram too, and a new main flow gets one.
 2. **CHANGELOG** for every user-visible change (Keep a Changelog). DB structure change ⇒ a `Migration` entry with the file name.
 3. **Big work gets a spec** in `docs/specs/` + a row in `docs/EXECUTION_PLAN.md`; if reality drifts from the spec ⇒ fix the spec FIRST, then code.
 4. **Gate before ticking done:** `{{lint command}}` · `{{test command}}` · `node scripts/docs-gate.mjs` · re-read `git diff` · run the task's exact acceptance command and paste the result into the commit message.

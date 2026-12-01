@@ -2,6 +2,11 @@
 
 All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Doc updates keep the diagrams current, not just the text.** Before, Mermaid diagrams were drawn only at init, so a later update described a new or changed flow in extra paragraphs and left the diagram showing the old flow. Now `docs update`, `docs-kit check`, the Stop hook message, the session-start rules and the `docs-process.md` / CLAUDE.md templates all say the same thing: a changed flow means editing its diagram in place (rename or remove nodes, add steps and edges), and a new main flow gets its own diagram. The full procedure is in `skills/docs/rules/drift-detection.md` §4.1, and the `update` Definition of Done has a matching checkbox.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

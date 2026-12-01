@@ -162,6 +162,10 @@ Detects drift, applies targeted fixes, and pushes new rules to the innermost-anc
    placed via [`placement-resolver.md`](./rules/placement-resolver.md).
    Priority tiers: P0 stale fixes apply immediately; P1 new patterns ask
    for confirmation; P2 polish skips unless requested.
+   **Flows are drawn, not only described:** when a change adds or alters a
+   flow, module boundary, data path or table, edit the existing Mermaid
+   diagram in that doc in place, or add one for a new main flow
+   ([`drift-detection.md`](./rules/drift-detection.md) §4.1).
 6. **Apply (or dry-run report).**
 7. **Summarize.** Per-file table of changes plus a list of areas
    intentionally skipped because Claude can infer them.
@@ -265,7 +269,10 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
 - [ ] Every `@import` added resolves to a real file.
 - [ ] No content moved into `docs/` while a duplicate remains in
       `CLAUDE.md` (or vice versa).
-- [ ] Summary table delivered.
+- [ ] Every Mermaid diagram in a touched doc matches the code; a changed
+      flow is changed in its diagram, a new main flow has one
+      (`drift-detection.md` §4.1).
+- [ ] Summary table delivered, with a row per diagram edited or added.
 
 ### `readme`
 

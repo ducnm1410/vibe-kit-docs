@@ -242,6 +242,42 @@ does. Less automatable, more judgment-dependent.
 | Testing patterns        | Have test conventions changed?                                              |
 | `docs/architecture.md` directory list | Diff against current `ls` of the repo tree                        |
 | `docs/contributing.md` setup steps    | Do the steps still work for a new contributor?                    |
+| Diagrams                | See §4.1: every Mermaid block in a doc you touch is checked against the code |
+
+### 4.1 Diagram drift: change the picture, not only the prose
+
+A flow change written up only as new paragraphs leaves the diagram
+showing the old system, and readers trust the picture over the text.
+When a change touches a flow, a module boundary, a data path or the
+schema, the diagram in the owning doc changes **in the same edit** as the
+text around it.
+
+1. **Find the diagrams.** `grep -n '```mermaid' <doc>` for every doc you
+   are about to edit (ARCHITECTURE block diagram and main flows,
+   SYSTEM_DESIGN data flow, DATA_MODEL `erDiagram`, specs, README).
+2. **Check each against the code.** Any node, edge, participant or table
+   that names something renamed, moved or deleted is **P0**. Fix it in place.
+3. **Pick the edit, in this order:**
+
+   | The code change                                             | Do this to the diagram                                                           |
+   | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+   | A step, branch, module, job, table or external call added to a flow that already has a diagram | **Edit that diagram**: add the node / edge / participant where it sits in the flow |
+   | Something renamed, moved or removed                         | Rename or delete the node and reconnect its edges                                |
+   | A new relationship between tables                           | Add it to the `erDiagram`                                                        |
+   | A new main flow (a user action, request path or pipeline end to end) with ≥ 3 steps or a branch | **Add a new diagram** under its section: `flowchart` for steps and branches, `sequenceDiagram` when several services call each other |
+   | Pure internal change (no new step, edge or name)            | Leave the diagram alone                                                          |
+
+4. **Keep it readable.** Real names from the code; ≈ 5–15 nodes. A diagram
+   that would pass 15 nodes is split (an overview plus one diagram per
+   sub-flow), not grown into a wall. Mark what a branch added in the
+   surrounding text, not with colours in the diagram (the diagram shows
+   the current state, not the history).
+5. **Never add text that says "the flow now also …" next to a diagram that
+   still shows the old flow.** Either the diagram changes or the text
+   explains why the diagram deliberately leaves the step out.
+6. Mermaid only, inside the Markdown. An update does not redraw image
+   files (SVG/PNG); if the repo keeps one for a flow you changed,
+   say so in the summary and suggest `/vibe-kit:diagram` to redraw it.
 
 ## 5. Holistic Mode (the `holistic` argument)
 
@@ -289,6 +325,8 @@ For each proposed change:
 4. **Run the pre-write sanity checks** ([`placement-resolver.md`](./placement-resolver.md) §4).
 5. **Draft the change.** Use `Edit` for existing files; `Write` for new
    files; staged removal for stale content.
+5b. **Update the diagrams with the text** (§4.1): edit the existing
+   Mermaid block for a changed flow, or add one for a new main flow.
 6. **Apply.**
 7. **Re-run the deterministic checks** to confirm the fix did not
    introduce new drift.

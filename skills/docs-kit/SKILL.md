@@ -108,6 +108,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 - Keep each diagram small (≈ 5–15 nodes) and built from real names in the code.
 - Do **not** create `docs/diagrams/` or SVG/PNG files unless the user asks for a polished diagram (for slides, a report, a README hero) — then use the `diagram` skill. Image files don't update with the code and drift.
 - `--no-diagrams` ⇒ skip diagrams entirely.
+- **They are kept up, not only drawn once.** `check`, the Stop hook and `docs update` all apply the same rule: a change to a flow edits its diagram in place, and a new main flow gets a new one (`docs` skill, `rules/drift-detection.md` §4.1). Write that rule into the repo's `.claude/rules/docs-process.md` (the template has it).
 
 ### 8. Verify and report
 
@@ -117,7 +118,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 ## check
 
-`node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff and update exactly the named doc (use the `docs` skill for deep content), update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`.
+`node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff and update exactly the named doc (use the `docs` skill for deep content), including its Mermaid diagrams: change the flow in the diagram, not just in a new paragraph, and add a diagram for a new main flow (`docs` skill, `rules/drift-detection.md` §4.1). Update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`.
 
 ## tune
 

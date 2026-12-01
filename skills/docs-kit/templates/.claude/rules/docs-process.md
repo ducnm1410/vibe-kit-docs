@@ -13,6 +13,7 @@ paths:
 - After editing, sweep every other place that mentions what you changed: `grep -rn "<keyword>" docs *.md` — every hit must be consistent.
 - Docs describe the CURRENT STATE. Work not yet done goes in `docs/EXECUTION_PLAN.md` / `docs/specs/`.
 - Numbers (route count, table count, file count) are re-measured, not copied.
+- Diagrams change with the flow. A new step, branch, module, job, table or external call in a flow ⇒ edit that flow's Mermaid diagram in place (rename / delete nodes that no longer exist). A new main flow with ≥ 3 steps ⇒ add a diagram under its section. Never describe a new flow in text beside a diagram that still shows the old one. Keep each diagram ≈ 5–15 nodes; split rather than grow.
 - Every doc has a `> Last updated: YYYY-MM-DD` line; when you change the content, update that line (the gate checks it).
 
 ## CHANGELOG

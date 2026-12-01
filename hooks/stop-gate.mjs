@@ -41,6 +41,7 @@ const reason = [
   '',
   'Docs did not follow the code (this repo\'s rules in .docs-kit.json). Before finishing:',
   '- update exactly the docs listed above to match the code as it is now (you can use /vibe-kit:docs update), plus the CHANGELOG and the "Last updated" line;',
+  '- when the change adds or alters a flow, module, data path or table, edit the Mermaid diagram in that doc in place (or add one for a new main flow), not just the prose;',
   '- if this change genuinely needs no docs (e.g. a color or copy tweak), tell the user why instead of editing docs for the sake of it.',
 ].join('\n');
 process.stdout.write(JSON.stringify({ decision: 'block', reason }));
