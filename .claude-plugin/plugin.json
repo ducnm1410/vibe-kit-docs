@@ -1,6 +1,6 @@
 {
   "name": "vibe-kit",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Docs that keep up with your code, for any AI coding agent: a complete doc set, a docs gate in git, a self-updating interactive code map you can ask with any agent or model, and polished diagrams.",
   "author": {
     "name": "ducnm1410"

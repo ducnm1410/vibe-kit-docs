@@ -4,6 +4,8 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-05
+
 ### Fixed
 - **The Stop hook sees docs a script wrote.** It only counted docs changed through Edit/Write, so docs that a script rewrote (run through Bash) looked untouched: the hook blocked while the repo's own docs gate passed, and the only way to quiet it was an empty edit to a doc. Session start now records where the repo stands (HEAD plus a hash of each file already dirty), and at Stop any doc that differs from that point — committed, staged, unstaged or new — counts as updated, however it was written. A doc that was already dirty before the session and left alone still does not count. Docs found this way only satisfy the rules; their date line and links are not checked, so docs a `git pull` or rebase brings in from others (dated before today) never block. Only docs are hashed at session start, so a repo with a lot of dirty build output still starts fast. Code is still judged only from what the session edited, so parallel sessions don't block each other. Sessions started before this change have no baseline and behave as before.
 
