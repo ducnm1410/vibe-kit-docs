@@ -41,3 +41,64 @@ export function relToRoot(root, f) {
   const rel = path.relative(real(root), abs);
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : null;
 }
+
+// ---------- docs changed outside Edit/Write (a script, a generator, git checkout…) ----------
+// SessionStart records where the repo stood (HEAD + a hash of every file already dirty); the Stop hook then counts
+// a doc as updated when it differs from that point, however it was written. Only docs are taken from git this way:
+// the code the gate judges is still only what this session edited, so other sessions' code never blocks it.
+export function baselinePath(sessionId) {
+  return sessionLog(sessionId).replace(/\.files$/, '.base.json');
+}
+
+function gitOut(root, args) {
+  try { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 }); } catch { return null; }
+}
+const nulList = (s) => (s || '').split('\0').filter(Boolean);
+
+/** Dirty + untracked files right now (repo-relative, forward slashes). */
+function dirtyFiles(root) {
+  const out = new Set();
+  const entries = nulList(gitOut(root, ['status', '--porcelain', '-z', '--untracked-files=all']));
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    out.add(e.slice(3));
+    if (e[0] === 'R' || e[0] === 'C') i++; // a rename carries its old path as the next entry
+  }
+  return [...out];
+}
+
+function hashFiles(root, files) {
+  const live = files.filter((f) => fs.existsSync(path.join(root, f)));
+  if (!live.length) return {};
+  let hashes = [];
+  try {
+    hashes = execFileSync('git', ['-C', root, 'hash-object', '--stdin-paths'], { input: live.join('\n') + '\n', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim().split('\n');
+  } catch { return {}; }
+  return Object.fromEntries(live.map((f, i) => [f, hashes[i]]));
+}
+
+/** Every glob that names a doc in a .docs-kit.json (after loadConfig filled the defaults). */
+export function docGlobs(cfg) {
+  return [...cfg.docs, ...cfg.always, ...cfg.rules.flatMap((r) => r.docs || [])];
+}
+
+/** Write the session's baseline once (a resumed or compacted session keeps its first one). Only files passing
+ *  `keep` (the docs) are hashed, so a repo with a lot of dirty build output still starts fast. */
+export function recordBaseline(root, sessionId, keep = () => true) {
+  const p = baselinePath(sessionId);
+  if (fs.existsSync(p)) return;
+  const head = (gitOut(root, ['rev-parse', '--verify', '-q', 'HEAD']) || '').trim() || null;
+  fs.writeFileSync(p, JSON.stringify({ root, head, dirty: hashFiles(root, dirtyFiles(root).filter(keep)) }));
+}
+
+/** Files that changed since the baseline (committed, staged, unstaged or new) and pass `keep`. [] without a baseline. */
+export function changedSinceBaseline(root, sessionId, keep = () => true) {
+  let base;
+  try { base = JSON.parse(fs.readFileSync(baselinePath(sessionId), 'utf8')); } catch { return []; }
+  const cand = new Set(dirtyFiles(root));
+  if (base.head) for (const f of nulList(gitOut(root, ['diff', '--name-only', '-z', base.head]))) cand.add(f);
+  const picked = [...cand].filter(keep);
+  const before = base.dirty || {};
+  const now = hashFiles(root, picked.filter((f) => f in before));
+  return picked.filter((f) => !(f in before) || now[f] !== before[f]);
+}

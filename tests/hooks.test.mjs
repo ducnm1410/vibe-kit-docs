@@ -60,6 +60,46 @@ test('Stop: blocks once, then only warns, passes once docs are updated', () => {
   assert.equal(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout, '');
 });
 
+test('Stop: docs a script rewrote since the session began count; a doc already dirty and left alone does not', () => {
+  const d = repo(CFG);
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d });
+  fs.writeFileSync(path.join(d, 'docs/API.md'), 'v1');
+  fs.writeFileSync(path.join(d, 'CHANGELOG.md'), 'v1');
+  g('add', '-A'); g('commit', '-qm', 'init');
+  fs.writeFileSync(path.join(d, 'CHANGELOG.md'), 'dirty before the session');
+  const s = sid();
+  hook('session-start.mjs', { session_id: s, cwd: d });
+  fs.writeFileSync(path.join(d, 'api/a.ts'), 'x');
+  hook('track-edit.mjs', { session_id: s, cwd: d, tool_input: { file_path: path.join(d, 'api/a.ts') } });
+  // a script (no Edit/Write) updates API.md and commits it; CHANGELOG stays as it was at session start
+  fs.writeFileSync(path.join(d, 'docs/API.md'), 'v2');
+  g('add', 'docs/API.md'); g('commit', '-qm', 'docs by script');
+  const r1 = JSON.parse(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout);
+  assert.equal(r1.decision, 'block');
+  assert.doesNotMatch(r1.reason, /docs\/API\.md/);
+  assert.match(r1.reason, /CHANGELOG\.md/);
+  fs.writeFileSync(path.join(d, 'CHANGELOG.md'), 'updated by a script');
+  assert.equal(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout, '');
+});
+
+test('Stop: a doc pulled in from others (old date line) never blocks; only docs the session wrote are stamp-checked', () => {
+  const stamp = { pattern: 'Last updated: (\\d{4}-\\d{2}-\\d{2})' };
+  const d = repo({ ...CFG, stamp });
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d });
+  fs.writeFileSync(path.join(d, 'README.md'), 'r');
+  g('add', '-A'); g('commit', '-qm', 'init');
+  const s = sid();
+  hook('session-start.mjs', { session_id: s, cwd: d });
+  // what a `git pull` looks like: someone else's doc, dated in the past
+  fs.writeFileSync(path.join(d, 'docs/OTHER.md'), 'Last updated: 2020-01-01');
+  g('add', '-A'); g('commit', '-qm', 'pulled');
+  for (const f of ['api/a.ts', 'docs/API.md', 'CHANGELOG.md']) {
+    fs.writeFileSync(path.join(d, f), 'x');
+    hook('track-edit.mjs', { session_id: s, cwd: d, tool_input: { file_path: path.join(d, f) } });
+  }
+  assert.equal(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout, '');
+});
+
 test('Stop: "hooks.stop": "off" / "warn"', () => {
   for (const mode of ['off', 'warn']) {
     const d = repo({ ...CFG, hooks: { stop: mode } });

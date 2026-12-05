@@ -4,6 +4,9 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Fixed
+- **The Stop hook sees docs a script wrote.** It only counted docs changed through Edit/Write, so docs that a script rewrote (run through Bash) looked untouched: the hook blocked while the repo's own docs gate passed, and the only way to quiet it was an empty edit to a doc. Session start now records where the repo stands (HEAD plus a hash of each file already dirty), and at Stop any doc that differs from that point — committed, staged, unstaged or new — counts as updated, however it was written. A doc that was already dirty before the session and left alone still does not count. Docs found this way only satisfy the rules; their date line and links are not checked, so docs a `git pull` or rebase brings in from others (dated before today) never block. Only docs are hashed at session start, so a repo with a lot of dirty build output still starts fast. Code is still judged only from what the session edited, so parallel sessions don't block each other. Sessions started before this change have no baseline and behave as before.
+
 ### Changed
 - **Doc updates keep the diagrams current, not just the text.** Before, Mermaid diagrams were drawn only at init, so a later update described a new or changed flow in extra paragraphs and left the diagram showing the old flow. Now `docs update`, `docs-kit check`, the Stop hook message, the session-start rules and the `docs-process.md` / CLAUDE.md templates all say the same thing: a changed flow means editing its diagram in place (rename or remove nodes, add steps and edges), and a new main flow gets its own diagram. The full procedure is in `skills/docs/rules/drift-detection.md` §4.1, and the `update` Definition of Done has a matching checkbox.
 

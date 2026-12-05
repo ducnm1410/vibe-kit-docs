@@ -100,7 +100,7 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 
 `node ${CLAUDE_SKILL_DIR}/scripts/install-gate.mjs <root> [--ci] [--hook pre-push|pre-commit|off]` — copies `scripts/docs-gate.mjs` and installs the git hook through it (`node scripts/docs-gate.mjs --install-hook`): written into the shared `.git/hooks` (all worktrees; silent in a worktree/branch that doesn't have the gate yet), keeping any existing hook as `<hook>.local`. It does **not** use `core.hooksPath`; an old vibe-kit `core.hooksPath=.githooks` install is migrated automatically. A repo whose `core.hooksPath` belongs to another manager (husky, lefthook) ⇒ the installer refuses; add `node scripts/docs-gate.mjs --push-base` to their pre-push hook instead. Pass `--ci` only when the plan includes `.github/workflows/docs-gate.yml`.
 
-The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded; Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
+The Claude Code hooks ship with the plugin — nothing to install per repo: session start ⇒ rules reminder; Claude edits a file ⇒ recorded (docs a script rewrites count too: they're compared with git as it stood at session start); Claude tries to end its turn with docs lagging ⇒ blocked once with the list of docs to update. Disable or soften: `"hooks": { "stop": "off" | "warn" }`.
 
 ### 7. Diagrams — Mermaid by default
 
@@ -129,5 +129,5 @@ Read the failure the user complains about. False block (change needs no docs) �
 - A glob that matches nothing makes a rule silently dead. After writing the config, test every rule with a real file.
 - Git hooks are per clone: each fresh clone runs `node scripts/docs-gate.mjs --install-hook` once (the CONTRIBUTING template says so). CI, when present, catches clones that skipped it.
 - Date lines: the gate reads `YYYY-MM-DD`, `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD`. Point `stamp.pattern` at the repo's own wording (e.g. `"cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})"`); set `stamp.format` to `MM/DD/YYYY` for US-style dates. Never disable the stamp check just because of the format.
-- Parallel Claude sessions in one repo: the Stop hook only judges files that session edited (logged per `session_id`), so sessions don't block each other.
+- Parallel Claude sessions in one repo: the Stop hook only judges code that session edited (logged per `session_id`), so sessions don't block each other. Docs are also read from git (changes since the session began), so a doc another session updates in the meantime can satisfy this one; the pre-push gate still checks the whole branch.
 - `DOCS_SKIP` is a deliberate escape hatch — always with a specific reason.
