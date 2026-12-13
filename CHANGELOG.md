@@ -4,6 +4,9 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+- **The repo is now `ducnm1410/vibe-kit-docs`, and public.** Install with `/plugin marketplace add ducnm1410/vibe-kit-docs`; other agents clone it with plain `git clone`, no GitHub login. The plugin and marketplace are still named `vibe-kit`, so skills stay `/vibe-kit:…`. An install from the old name keeps working while GitHub redirects it; to move over, remove the `vibe-kit` marketplace, add the new name and install again (see `docs/troubleshooting.md`). Links in the README, docs, `plugin.json`, `install.mjs` and the code map's Ask help point at the new name.
+
 ## [0.6.1] - 2026-12-05
 
 ### Fixed

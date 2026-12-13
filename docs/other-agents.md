@@ -1,6 +1,6 @@
 # Using vibe-kit with other coding agents
 
-> Last updated: 2026-11-29
+> Last updated: 2026-12-13
 
 vibe-kit is a Claude Code plugin, but its four skills are plain [Agent Skills](https://agentskills.io) (`SKILL.md` + scripts), so other agents can use them too. The git hooks (docs gate, code map refresh after each commit) belong to git and work whichever agent, or person, commits.
 
@@ -9,7 +9,7 @@ vibe-kit is a Claude Code plugin, but its four skills are plain [Agent Skills](h
 Clone the kit somewhere it can stay, then run its installer:
 
 ```
-gh repo clone ducnm1410/vibe-kit ~/vibe-kit
+git clone https://github.com/ducnm1410/vibe-kit-docs.git ~/vibe-kit
 node ~/vibe-kit/install.mjs --hooks
 ```
 

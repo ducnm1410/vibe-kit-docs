@@ -122,7 +122,7 @@ if (has('--hooks') || uninstall) {
 
 if (!uninstall) {
   say('');
-  say('Claude Code: install the plugin instead (/plugin marketplace add ducnm1410/vibe-kit, then /plugin install vibe-kit@vibe-kit).');
+  say('Claude Code: install the plugin instead (/plugin marketplace add ducnm1410/vibe-kit-docs, then /plugin install vibe-kit@vibe-kit).');
   if (!has('--hooks')) say('Add --hooks to also give these agents the session-start notes (docs rules, code map refresh).');
   say('Ask from the code map with any agent or model: see docs/code-map.md#ask-with-any-agent-or-model.');
 }

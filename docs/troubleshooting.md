@@ -1,10 +1,11 @@
 # Troubleshooting
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-13
 
 | Symptom | Common cause | Fix |
 |---|---|---|
-| `/plugin marketplace add` says the repo was not found | The repo is private and the machine is not logged in to the right GitHub account | `gh auth login`, then check with `gh repo view ducnm1410/vibe-kit` |
+| `/plugin marketplace add` says the repo was not found | A typo in the name, or no network to GitHub | Use `ducnm1410/vibe-kit-docs`; check that https://github.com/ducnm1410/vibe-kit-docs opens |
+| Installed from the old name `ducnm1410/vibe-kit-docs` | The repo was renamed to `vibe-kit-docs`; GitHub redirects the old name only until another repo takes it | `/plugin marketplace remove vibe-kit`, `/plugin marketplace add ducnm1410/vibe-kit-docs`, `/plugin install vibe-kit@vibe-kit`; in a clone: `git remote set-url origin https://github.com/ducnm1410/vibe-kit-docs.git` |
 | Typing `/vibe-kit:` shows no skills | Installed in a different Claude Code profile | Install again in the profile you use ([installation.md](installation.md#multiple-claude-code-profiles)) |
 | Hooks don't run | No new session was opened after installing, or the repo has no `.docs-kit.json` | Open a new session; run `/vibe-kit:docs-kit init` or `adopt` |
 | The Stop hook keeps blocking | A rule is too broad (e.g. every UI file demands an ARCHITECTURE update) | `/vibe-kit:docs-kit tune`; temporarily `"hooks": {"stop": "warn"}` |

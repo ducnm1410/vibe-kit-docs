@@ -1,6 +1,6 @@
 # Installation
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-13
 
 ## Requirements
 
@@ -9,7 +9,6 @@
 | Claude Code | runs the plugin | `claude --version` |
 | Node.js ≥ 18 | all scripts and hooks | `node --version` |
 | git | the docs gate reads changes through git | `git --version` |
-| GitHub CLI, logged in | the plugin repo is private | `gh auth status` |
 | Python 3 (optional) | `diagram` PNG / PDF export | `python3 --version` |
 
 ## Install
@@ -17,7 +16,7 @@
 In a Claude Code session:
 
 ```
-/plugin marketplace add ducnm1410/vibe-kit
+/plugin marketplace add ducnm1410/vibe-kit-docs
 /plugin install vibe-kit@vibe-kit
 ```
 
@@ -55,9 +54,8 @@ Uninstalling the plugin does **not** delete files already generated in your repo
 
 ## For teammates
 
-1. Grant read access to the `ducnm1410/vibe-kit` repo on GitHub.
-2. They run the two install commands above.
-3. In each project repo they clone, run `node scripts/docs-gate.mjs --install-hook` once (the project's CONTRIBUTING says so).
+1. They run the two install commands above (the repo is public, no GitHub login needed).
+2. In each project repo they clone, run `node scripts/docs-gate.mjs --install-hook` once (the project's CONTRIBUTING says so).
 
 ## Replacing the old skills
 

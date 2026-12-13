@@ -1,13 +1,13 @@
 # Development and releasing
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-13
 
 ## Structure
 
 | Path | What it is |
 |---|---|
 | `.claude-plugin/plugin.json` | Plugin name, version, description |
-| `.claude-plugin/marketplace.json` | Lets it be installed with `/plugin marketplace add ducnm1410/vibe-kit` |
+| `.claude-plugin/marketplace.json` | Lets it be installed with `/plugin marketplace add ducnm1410/vibe-kit-docs` |
 | `hooks/hooks.json` + `hooks/*.mjs` | The three hooks (see [hooks.md](hooks.md)) |
 | `commands/*.md` | `/vibe-kit:<name>` commands that go with the `diagram` skill |
 | `skills/<name>/SKILL.md` | Each skill; the folder name must match `name:` |

@@ -619,7 +619,7 @@ const G = window.CODEMAP;
 const AGENT_ID = window.CODEMAP_SERVER?.engine || window.CODEMAP_SERVER?.want || G?.meta.agent;
 const AGENT_NAMED = window.CODEMAP_SERVER?.agentName;
 const AGENT = AGENT_NAMED
-  ? { id: AGENT_ID, name: AGENT_NAMED, app: AGENT_NAMED, cli: AGENT_NAMED, docs: window.CODEMAP_SERVER.agentSite || 'https://github.com/ducnm1410/vibe-kit',
+  ? { id: AGENT_ID, name: AGENT_NAMED, app: AGENT_NAMED, cli: AGENT_NAMED, docs: window.CODEMAP_SERVER.agentSite || 'https://github.com/ducnm1410/vibe-kit-docs',
       signIn: 'Sign in to it (or check its API key), then ask again.' }
   : AGENT_ID === 'codex'
   ? { id: 'codex', name: 'Codex', app: 'Codex', cli: 'Codex', docs: 'https://developers.openai.com/codex',

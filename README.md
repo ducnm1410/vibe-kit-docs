@@ -6,7 +6,7 @@ When an AI agent writes most of the code, the docs fall behind within days: the 
 
 It works in **Claude Code** (as a plugin) and in **Codex, Gemini CLI, Antigravity, Cursor, GitHub Copilot, OpenCode, Windsurf, Qwen Code, Amp, Cline and Kiro** (as Agent Skills). The code map's Ask bar answers through any of those agents, or **any model** behind an OpenAI-compatible API, local ones included.
 
-> Last updated: 2026-11-29 · Version 0.6.0 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-12-13 · Version 0.6.1 · [Changelog](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/images/vibe-kit-overview.svg" width="100%" alt="How vibe-kit works: your coding agent (Claude Code, Codex, Gemini, Cursor, Copilot…) calls four skills — diagram, docs-kit, docs, code-map — that write the docs and build the code map. On every commit and push, git hooks block a push while docs are stale and refresh the code map; a session-start hook gives the agent the docs rules and map status.">
@@ -28,20 +28,20 @@ It works in **Claude Code** (as a plugin) and in **Codex, Gemini CLI, Antigravit
 **Claude Code**
 
 ```
-/plugin marketplace add ducnm1410/vibe-kit
+/plugin marketplace add ducnm1410/vibe-kit-docs
 /plugin install vibe-kit@vibe-kit
 ```
 
 **Codex, Gemini CLI, Antigravity, Cursor, Copilot, OpenCode, Windsurf, Qwen Code, Amp, Cline, Kiro**
 
 ```
-gh repo clone ducnm1410/vibe-kit ~/vibe-kit
+git clone https://github.com/ducnm1410/vibe-kit-docs.git ~/vibe-kit
 node ~/vibe-kit/install.mjs --hooks
 ```
 
 This links the skills into the folders those agents read (`~/.agents/skills` and a few agent-specific ones) and adds a session-start hook to each agent found on the machine; `git pull` in `~/vibe-kit` updates them all. Details: [docs/other-agents.md](docs/other-agents.md).
 
-The repo is private, so the machine needs a GitHub login with read access (`gh auth login`). **Requires** Node.js ≥ 18 and git; Python 3 only for PNG / PDF export of diagrams. Updating and uninstalling: [docs/installation.md](docs/installation.md).
+**Requires** Node.js ≥ 18 and git; Python 3 only for PNG / PDF export of diagrams. Updating and uninstalling: [docs/installation.md](docs/installation.md).
 
 ## Use it
 

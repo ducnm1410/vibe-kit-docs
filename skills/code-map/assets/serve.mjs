@@ -194,7 +194,7 @@ const ENGINES = {
   // any other agent CLI: --agent-cmd "<program> <args>" (or CODEMAP_AGENT_CMD). It gets the instructions and the
   // question on stdin and must print the answer (a JSON object, or text around one) on stdout.
   custom: {
-    name: 'your agent CLI', site: 'https://github.com/ducnm1410/vibe-kit/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
+    name: 'your agent CLI', site: 'https://github.com/ducnm1410/vibe-kit-docs/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
     find: () => {
       const [prog, ...rest] = splitCommand(opt('agent-cmd', process.env.CODEMAP_AGENT_CMD || ''));
       if (!prog) return null;
@@ -208,7 +208,7 @@ const ENGINES = {
   // any model behind an OpenAI-compatible API (OpenAI, Gemini, DeepSeek, Mistral, Groq, OpenRouter, Ollama, LM Studio,
   // vLLM…): --api-base <url> --model <name>, key in CODEMAP_API_KEY. This server runs the read-only tools itself.
   api: {
-    name: 'an API model', site: 'https://github.com/ducnm1410/vibe-kit/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
+    name: 'an API model', site: 'https://github.com/ducnm1410/vibe-kit-docs/blob/main/docs/code-map.md#ask-with-any-agent-or-model', structured: false,
     find: () => (API_BASE && model ? { cmd: null, args: [], path: API_BASE, name: model } : null),
     ask: apiAsk,
   },
