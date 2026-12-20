@@ -60,6 +60,19 @@ test('one of several docs is enough for the db rule', () => {
   assert.equal(runGate({ root, cfg, files: ['db/001.sql', 'docs/DATABASE_CHANGES.md', 'CHANGELOG.md'], now: '2026-11-28' }).ok, true);
 });
 
+test('stamp: a doc last written before midnight keeps that day\'s date; rewritten today it must say today', () => {
+  const root = tmpRepo({ 'docs/API.md': '> Last updated: 2026-11-27\n' });
+  const abs = path.join(root, 'docs/API.md');
+  const yesterday = new Date(2026, 10, 27, 22, 41);
+  fs.utimesSync(abs, yesterday, yesterday);
+  assert.equal(runGate({ root, cfg, files: ['docs/API.md'], now: '2026-11-28' }).ok, true);
+  const todayMorning = new Date(2026, 10, 28, 9, 0);
+  fs.utimesSync(abs, todayMorning, todayMorning);
+  const r = runGate({ root, cfg, files: ['docs/API.md'], now: '2026-11-28' });
+  assert.equal(r.ok, false);
+  assert.equal(r.problems[0].kind, 'stamp');
+});
+
 test('stale stamp fails; broken link only warns', () => {
   const root = tmpRepo({ 'docs/API.md': '> Last updated: 2026-01-01\n[x](./NOPE.md) [y](https://a.b) [z](#h)\n' });
   const r = runGate({ root, cfg, files: ['docs/API.md'], now: '2026-11-28' });

@@ -3,7 +3,8 @@
 // Reads .docs-kit.json at the repo root, collects changed files, and checks:
 //   1. rules   — a changed file matching `code` ⇒ at least one file in `docs` must also change
 //   2. always  — any code changed ⇒ every `always` file (e.g. CHANGELOG.md) must change
-//   3. stamp   — an edited doc with a "last updated" line ⇒ that date must be today
+//   3. stamp   — an edited doc with a "last updated" line ⇒ that date must be today, or the day the file was last
+//                written (mtime) — so a session that runs past midnight is not told to re-date yesterday's docs
 //   4. links   — relative links in edited docs must point at files that exist (warning only)
 // No dependencies. Node ≥ 18.
 //
@@ -133,10 +134,12 @@ export function parseStampDate(raw, format = 'auto') {
   return null;
 }
 
-function today() {
-  const d = new Date();
+function localDay(d) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function today() {
+  return localDay(new Date());
 }
 
 // ---------- checks ----------
@@ -182,7 +185,12 @@ export function runGate({ root, cfg, files, now = today() }) {
       if (m && m[1]) {
         const found = parseStampDate(m[1], cfg.stamp.format || 'auto');
         if (!found) warnings.push({ kind: 'stamp-format', doc: f, raw: m[1] });
-        else if (found !== now) problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
+        // Today, or the day the file was last written (mtime). The Stop hook judges every doc edited this session, so
+        // without the second half a session that runs past midnight is told to re-date docs edited (and maybe committed)
+        // yesterday to today — a wrong date. A doc edited today has today's mtime, so it must still say today.
+        else if (found !== now && found !== localDay(fs.statSync(abs).mtime)) {
+          problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
+        }
       }
     }
     if (cfg.checkLinks !== false && /\.mdx?$/i.test(f)) {
