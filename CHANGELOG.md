@@ -4,6 +4,9 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Fixed
+- **A session that runs past midnight is no longer told to re-date yesterday's docs.** The Stop hook judges every doc edited in the session, and the date line had to be today, so a doc edited (and often committed) before midnight was flagged with "expected <today>" — a wrong date. The date line now passes when it is today **or** the day the file was last written (its mtime); a doc edited today still has to say today.
+
 ### Changed
 - **The repo is now `ducnm1410/vibe-kit-docs`, and public.** Install with `/plugin marketplace add ducnm1410/vibe-kit-docs`; other agents clone it with plain `git clone`, no GitHub login. The plugin and marketplace are still named `vibe-kit`, so skills stay `/vibe-kit:…`. An install from the old name keeps working while GitHub redirects it; to move over, remove the `vibe-kit` marketplace, add the new name and install again (see `docs/troubleshooting.md`). Links in the README, docs, `plugin.json`, `install.mjs` and the code map's Ask help point at the new name.
 
