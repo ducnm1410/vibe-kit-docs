@@ -3,7 +3,9 @@
 // Reads .docs-kit.json at the repo root, collects changed files, and checks:
 //   1. rules   — a changed file matching `code` ⇒ at least one file in `docs` must also change
 //   2. always  — any code changed ⇒ every `always` file (e.g. CHANGELOG.md) must change
-//   3. stamp   — an edited doc with a "last updated" line ⇒ that date must be today
+//   3. stamp   — an edited doc with a "last updated" line ⇒ that date must be today, or the day the file was last
+//                written (mtime), so a session that runs past midnight is not told to re-date yesterday's docs.
+//                Days are local time, or `stamp.timeZone` / DOCS_TZ (e.g. a UTC CI for docs dated in Vietnam).
 //   4. links   — relative links in edited docs must point at files that exist (warning only)
 // No dependencies. Node ≥ 18.
 //
@@ -133,14 +135,17 @@ export function parseStampDate(raw, format = 'auto') {
   return null;
 }
 
-function today() {
-  const d = new Date();
+/** The calendar day (YYYY-MM-DD) of a moment, in an IANA time zone or else local time. */
+export function dayIn(d, timeZone) {
+  if (timeZone) return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+const stampZone = (cfg) => cfg?.stamp?.timeZone || process.env.DOCS_TZ || undefined;
+
 // ---------- checks ----------
-export function runGate({ root, cfg, files, now = today() }) {
+export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cfg)) }) {
   const problems = [];
   const warnings = [];
   const norm = files.map((f) => f.replace(/\\/g, '/').replace(/^\.\//, ''));
@@ -182,7 +187,11 @@ export function runGate({ root, cfg, files, now = today() }) {
       if (m && m[1]) {
         const found = parseStampDate(m[1], cfg.stamp.format || 'auto');
         if (!found) warnings.push({ kind: 'stamp-format', doc: f, raw: m[1] });
-        else if (found !== now) problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
+        // today, or the day the file was last written: a doc edited and dated before midnight keeps its date in a
+        // session that runs on; a doc written today has today's mtime, so it must still say today.
+        else if (found !== now && found !== dayIn(fs.statSync(abs).mtime, stampZone(cfg))) {
+          problems.push({ kind: 'stamp', doc: f, found: m[1], expected: now });
+        }
       }
     }
     if (cfg.checkLinks !== false && /\.mdx?$/i.test(f)) {

@@ -36,10 +36,11 @@
 | `code` | no | `["**/*"]` | Which files count as code. Files that don't match trigger no rule |
 | `docs` | no | `["**/*.md","docs/**"]` | Which files count as docs (never counted as code) |
 | `ignore` | no | tests, specs, `__tests__`, `.md` | Excluded from "code": changing these files does not require docs |
-| `stamp.pattern` | no | — | Regex with **one capture group** for the date. Accepted dates: `YYYY-MM-DD`, `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD`. A just-edited doc whose line matches but has a date other than today ⇒ fails. Example for `cập nhật 28/11/2026`: `"cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})"` |
+| `stamp.pattern` | no | — | Regex with **one capture group** for the date. Accepted dates: `YYYY-MM-DD`, `DD/MM/YYYY`, `DD.MM.YYYY`, `YYYY/MM/DD`. A just-edited doc whose line matches but has a date other than today ⇒ fails, unless the date is the day the file was last written (a doc dated and saved before midnight passes in a session that runs on). Example for `cập nhật 28/11/2026`: `"cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})"` |
 | `stamp.format` | no | `auto` | `auto` (ISO, otherwise day-first) · `DD/MM/YYYY` · `MM/DD/YYYY` (US) · `YYYY-MM-DD` |
 | `gitHook` | no | `pre-push` | Git hook installed by `--install-hook`: `pre-push` checks the whole branch at push time · `pre-commit` checks every commit · `off` |
 | `stamp.files` | no | all docs | Only check the date line in these files |
+| `stamp.timeZone` | no | local time | IANA zone that decides which day is "today", e.g. `Asia/Ho_Chi_Minh` when CI runs in UTC but docs are dated in Vietnam time. The `DOCS_TZ` environment variable does the same |
 | `checkLinks` | no | `true` | Warns (does not block) on broken relative links in just-edited `.md` files |
 | `skipEnv` | no | `DOCS_SKIP` | Name of the environment variable used to skip the gate with a reason |
 | `hooks.stop` | no | `block` | `block` stops Claude once · `warn` only prints a warning · `off` disables the Stop hook |

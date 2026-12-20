@@ -96,7 +96,7 @@ test('CLI: default mode reads uncommitted files', () => {
 });
 
 // ---------- 0.3.0: date formats · git hooks · pre-push ----------
-import { parseStampDate, installHook, uninstallHook } from './docs-gate.mjs';
+import { parseStampDate, dayIn, installHook, uninstallHook } from './docs-gate.mjs';
 
 import { fileURLToPath } from 'node:url';
 const G = ['-c', 'user.email=a@b', '-c', 'user.name=a', '-c', 'commit.gpgsign=false'];
@@ -113,6 +113,26 @@ test('stamp: reads 28/11/2026, 28.11.2026, 2026/11/28; format override for US da
   const c = { ...cfg, stamp: { pattern: 'cập nhật (\\d{1,2}/\\d{1,2}/\\d{4})' } };
   assert.equal(runGate({ root, cfg: c, files: ['docs/API.md'], now: '2026-11-28' }).ok, true);
   assert.equal(runGate({ root, cfg: c, files: ['docs/API.md'], now: '2026-11-29' }).ok, false);
+});
+
+test('stamp: a session past midnight is not told to re-date a doc last written yesterday; a doc written today still must say today', () => {
+  const root = tmpRepo({ 'docs/API.md': '> Last updated: 2026-11-27\n' });
+  const doc = path.join(root, 'docs/API.md');
+  fs.utimesSync(doc, new Date(2026, 10, 27, 23, 50), new Date(2026, 10, 27, 23, 50)); // written 23:50 the day before
+  assert.equal(runGate({ root, cfg, files: ['docs/API.md'], now: '2026-11-28' }).ok, true);
+  fs.utimesSync(doc, new Date(2026, 10, 28, 0, 10), new Date(2026, 10, 28, 0, 10)); // written again after midnight
+  assert.equal(runGate({ root, cfg, files: ['docs/API.md'], now: '2026-11-28' }).ok, false);
+});
+
+test('stamp.timeZone (or DOCS_TZ) sets which day "today" and the write day are, e.g. a UTC CI for docs dated in Vietnam', () => {
+  const at = new Date('2026-11-27T20:00:00Z'); // 03:00 on the 28th in Vietnam, still the 27th in UTC
+  assert.equal(dayIn(at, 'Asia/Ho_Chi_Minh'), '2026-11-28');
+  assert.equal(dayIn(at, 'UTC'), '2026-11-27');
+  const root = tmpRepo({ 'docs/API.md': '> Last updated: 2026-11-28\n' });
+  fs.utimesSync(path.join(root, 'docs/API.md'), at, at);
+  const tz = (timeZone) => ({ ...cfg, stamp: { ...cfg.stamp, timeZone } });
+  assert.equal(runGate({ root, cfg: tz('Asia/Ho_Chi_Minh'), files: ['docs/API.md'], now: '2026-11-29' }).ok, true);
+  assert.equal(runGate({ root, cfg: tz('UTC'), files: ['docs/API.md'], now: '2026-11-29' }).ok, false);
 });
 
 function gitRepo() {

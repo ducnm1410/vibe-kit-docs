@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 1 | `rules` | A code file matching a rule's `code` changed, but none of the rule's `docs` files changed | blocks |
 | 2 | `always` | Some code file changed but an `always` file (e.g. CHANGELOG) did not | blocks |
-| 3 | `stamp` | A just-edited doc has a last-updated line with a date other than today | blocks |
+| 3 | `stamp` | A just-edited doc has a last-updated line with a date other than today and other than the day the file was last written (so a session past midnight keeps yesterday's dates) | blocks |
 | 4 | links | A relative link in a just-edited `.md` points to a file that does not exist | warns |
 
 The gate does **not** know whether the docs are right or wrong; it only catches forgotten updates. To catch content drift, run `/vibe-kit:docs audit` periodically (you can schedule it with `/schedule`).

@@ -7,6 +7,14 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 ### Changed
 - **The repo is now `ducnm1410/vibe-kit-docs`, and public.** Install with `/plugin marketplace add ducnm1410/vibe-kit-docs`; other agents clone it with plain `git clone`, no GitHub login. The plugin and marketplace are still named `vibe-kit`, so skills stay `/vibe-kit:…`. An install from the old name keeps working while GitHub redirects it; to move over, remove the `vibe-kit` marketplace, add the new name and install again (see `docs/troubleshooting.md`). Links in the README, docs, `plugin.json`, `install.mjs` and the code map's Ask help point at the new name.
 
+## [0.6.2] - 2026-12-20
+
+### Fixed
+- **The date check no longer flags yesterday's docs in a session that runs past midnight.** A doc edited and dated before midnight was blocked after midnight because its "Last updated" was no longer today. A date line now passes when it is today or the day the file was last written; a doc written today still has to say today. Projects had patched their own copy of `scripts/docs-gate.mjs` for this, but the Stop hook runs the plugin's gate, so it kept blocking.
+
+### Added
+- **`stamp.timeZone` in `.docs-kit.json`** (or the `DOCS_TZ` environment variable) sets which day counts as today, so a CI running in UTC agrees with docs dated in local time, e.g. `Asia/Ho_Chi_Minh`. Without it the machine's local time is used, as before.
+
 ## [0.6.1] - 2026-12-05
 
 ### Fixed

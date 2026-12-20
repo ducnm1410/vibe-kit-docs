@@ -1,14 +1,16 @@
 # Troubleshooting
 
-> Last updated: 2026-12-13
+> Last updated: 2026-12-20
 
 | Symptom | Common cause | Fix |
 |---|---|---|
 | `/plugin marketplace add` says the repo was not found | A typo in the name, or no network to GitHub | Use `ducnm1410/vibe-kit-docs`; check that https://github.com/ducnm1410/vibe-kit-docs opens |
-| Installed from the old name `ducnm1410/vibe-kit-docs` | The repo was renamed to `vibe-kit-docs`; GitHub redirects the old name only until another repo takes it | `/plugin marketplace remove vibe-kit`, `/plugin marketplace add ducnm1410/vibe-kit-docs`, `/plugin install vibe-kit@vibe-kit`; in a clone: `git remote set-url origin https://github.com/ducnm1410/vibe-kit-docs.git` |
+| Installed from the old name `ducnm1410/vibe-kit` | The repo was renamed to `vibe-kit-docs`; GitHub redirects the old name only until another repo takes it | `/plugin marketplace remove vibe-kit`, `/plugin marketplace add ducnm1410/vibe-kit-docs`, `/plugin install vibe-kit@vibe-kit`; in a clone: `git remote set-url origin https://github.com/ducnm1410/vibe-kit-docs.git` |
 | Typing `/vibe-kit:` shows no skills | Installed in a different Claude Code profile | Install again in the profile you use ([installation.md](installation.md#multiple-claude-code-profiles)) |
 | Hooks don't run | No new session was opened after installing, or the repo has no `.docs-kit.json` | Open a new session; run `/vibe-kit:docs-kit init` or `adopt` |
 | The Stop hook keeps blocking | A rule is too broad (e.g. every UI file demands an ARCHITECTURE update) | `/vibe-kit:docs-kit tune`; temporarily `"hooks": {"stop": "warn"}` |
+| The Stop hook still blocks after a script (not Edit/Write) updated the docs | That Claude Code profile runs a vibe-kit older than 0.6.1; each profile (`CLAUDE_CONFIG_DIR`) has its own install | In that profile: `/plugin marketplace update vibe-kit`, then `/plugin update vibe-kit@vibe-kit`, and open a new session ([installation.md](installation.md#multiple-claude-code-profiles)) |
+| The Stop hook asks to re-date docs you dated yesterday, after midnight | A vibe-kit older than 0.6.2 | Update the plugin; since 0.6.2 a date equal to the day the file was last written passes |
 | The Stop hook doesn't block even though docs were forgotten | A glob in `rules` doesn't match the real file | `node scripts/docs-gate.mjs --files <file just changed>`; fix the glob |
 | `docs-gate: no .docs-kit.json found` (exit 2) | The repo doesn't use the kit yet | `docs-kit init` / `adopt` |
 | `docs-gate: last-updated line says …` | A doc was edited but the `Last updated` line wasn't | Set that line to today |
