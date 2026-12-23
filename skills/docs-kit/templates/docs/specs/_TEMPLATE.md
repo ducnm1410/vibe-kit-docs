@@ -16,6 +16,8 @@
 
 {{Flow, data, API, screens. Mermaid diagram if it helps.}}
 
+<!-- Delete the sections that do not apply. -->
+
 ## 4. Data changes
 
 {{New tables / columns, which migration.}}

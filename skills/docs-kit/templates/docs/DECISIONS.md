@@ -1,8 +1,8 @@
 # Settled decisions
 
 > Last updated: {{YYYY-MM-DD}}
-> One decision per row, numbered ascending, never deleted. Reversing a decision ⇒ add a new row saying "replaces #n" and update the old row's status.
+> One row per decision: one sentence for the decision, one for the reason; link a spec for more. Never deleted: reversing one ⇒ a new row that "replaces #n", and the old row's status changes.
 
 | # | Date | Decision | Why | Replaces | Status |
 |---|---|---|---|---|---|
-| 1 | {{YYYY-MM-DD}} | {{…}} | {{reason, numbers if any}} | — | in effect |
+| 1 | {{YYYY-MM-DD}} | {{…}} | {{one sentence}} | — | in effect |

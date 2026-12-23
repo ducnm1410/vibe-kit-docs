@@ -12,6 +12,4 @@ Send privately to {{email / internal channel}} — do **not** open a public issu
 - {{Where production secrets are stored: Railway / Vercel / Vault …}}
 - {{How to rotate keys when leaked}}
 
-## Permissions
-
-- {{Who may do what; summary — details in docs/ARCHITECTURE.md §Permissions}}
+Who may do what: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#permissions).

@@ -27,17 +27,9 @@ cp .env.example .env    # fill in values — see the environment variable table 
 |---|---|---|
 | `{{VARIABLE_NAME}}` | yes / no | {{…}} |
 
-## Directory structure
-
-```
-{{directory}}/    {{one-line description}}
-```
-
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md) · [System design](docs/SYSTEM_DESIGN.md) · [API](docs/API.md) · [Data](docs/DATA_MODEL.md)
-- [Operations / deployment](docs/RUNBOOK.md) · [Commands](docs/COMMANDS.md) · [Decisions](docs/DECISIONS.md)
-- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[All docs](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

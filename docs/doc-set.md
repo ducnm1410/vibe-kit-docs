@@ -1,6 +1,6 @@
 # The doc set: what each file is for
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-23
 > The template for every file is in `skills/docs-kit/templates/` (same target path as in the project repo).
 
 ## Root level
@@ -12,7 +12,7 @@
 | `CHANGELOG.md` | What changed, when | Every visible change | all |
 | `.docs-kit.json` | Which doc to update when code in an area changes | A new code directory or a new doc is added | all |
 | `CONTRIBUTING.md` | Branches, commits, review, tests, skipping the gate | The workflow changes | medium+ |
-| `SECURITY.md` | Reporting vulnerabilities, where secrets live, permissions | Secret storage / permissions change | large |
+| `SECURITY.md` | Reporting vulnerabilities, where secrets live | Secret storage changes | large |
 | `.claude/rules/docs-process.md` | Detailed docs process, loaded only when Claude touches docs | The docs process changes | medium+ |
 
 ## `docs/`
@@ -28,9 +28,18 @@
 | `DECISIONS.md` | Why things were chosen; numbered, never deleted | A new decision / reversing a decision | medium+ |
 | `RUNBOOK.md` | Deploying, monitoring, common incidents | The deploy process changes; a new incident | medium+ |
 | `COMMANDS.md` | Every command, and which ones write real data | A script is added / changed | medium+ |
-| `EXECUTION_PLAN.md` | What is in progress and how far; tick ☑ only after acceptance | Work starts / finishes | large |
-| `HANDOFF_LOG.md` | Old handoff blocks, newest on top | Every session (copy the old block from CLAUDE.md) | large |
+| `EXECUTION_PLAN.md` | What is still open; a finished row is deleted once the CHANGELOG has it | Work starts / finishes | large |
+| `HANDOFF_LOG.md` | One line per past session, newest on top | Every session | large |
 | `specs/` | Design for each big piece of work, before coding | Before big work; when reality diverges | large |
+
+## What stays out of each file
+
+One fact has one home. The full table (holds, does not hold, size) is in `skills/docs/rules/doc-types.md`; the skills read it before writing. In short:
+
+- **Current-state docs** (README, ARCHITECTURE, SYSTEM_DESIGN, API, DATA_MODEL, COMMANDS, RUNBOOK) say what is true now: no dates, task ids, or "was X, now Y".
+- **What changed** is one line in the CHANGELOG. **Why** is one row in DECISIONS.
+- **Permissions** are in ARCHITECTURE only; **secrets** in SECURITY only; **environment variables** in README only.
+- **An update replaces** the lines that became false. It does not append.
 
 ## Two pairs that get confused
 

@@ -1,7 +1,7 @@
 # Database change log
 
 > Last updated: {{YYYY-MM-DD}}
-> One row per migration file: content, whether it has run, in which environment, who approved. Current table state is in [DATA_MODEL.md](DATA_MODEL.md).
+> One row per migration file. Current tables are in [DATA_MODEL.md](DATA_MODEL.md).
 
 ## Rules
 
@@ -13,4 +13,4 @@
 
 | File | Status | Content |
 |---|---|---|
-| `{{YYYYMMDD_name.sql}}` | ✅ run {{dd.mm}} ({{who}}, {{environment}}) / ⏳ not run | {{which table / column added, why}} |
+| `{{YYYYMMDD_name.sql}}` | ✅ run {{dd.mm}} ({{who}}, {{environment}}) / ⏳ not run | {{one phrase: which table / column}} |

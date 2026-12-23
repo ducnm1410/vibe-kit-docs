@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 const spawnSyncNode = (args) => spawnSync('node', args, { encoding: 'utf8', env: { ...process.env, DOCS_SKIP: '' } });
-import { globToRegExp, matchAny, runGate, loadConfig, formatReport } from './docs-gate.mjs';
+import { globToRegExp, matchAny, runGate, loadConfig, formatReport, lintShape } from './docs-gate.mjs';
 
 const GATE = fileURLToPath(new URL('./docs-gate.mjs', import.meta.url));
 
@@ -187,4 +187,86 @@ test('pre-push: judges the whole branch, so a TDD commit series passes once docs
   fs.writeFileSync(path.join(root, 'docs/API.md'), 'x'); fs.writeFileSync(path.join(root, 'CHANGELOG.md'), 'x');
   sh(root, 'add', '.'); sh(root, 'commit', '-qm', 'docs');
   assert.equal(run().status, 0);
+});
+
+// ---------- shape: does a doc hold only its own kind of content, briefly? ----------
+const kinds = (r) => r.map((x) => x.kind).sort();
+
+test('shape: history in a current-state doc is reported; the same text in a log is not', () => {
+  const text = '# API\n> Last updated: 2026-11-28\n\nThere are 41 routes (14.03: 40 → 41).\n';
+  assert.deepEqual(kinds(lintShape('docs/API.md', text, cfg)), ['history']);
+  for (const log of ['CHANGELOG.md', 'docs/DECISIONS.md', 'docs/HANDOFF_LOG-2026-Q3.md', 'docs/specs/x.md', 'CLAUDE.md']) {
+    assert.deepEqual(lintShape(log, text, cfg), [], log);
+  }
+});
+
+test('shape: dates, commit hashes and before → after counts are history; versions, code and Mermaid are not', () => {
+  const hist = (line) => kinds(lintShape('docs/API.md', line, cfg)).includes('history');
+  for (const l of ['New since 14.03.', 'Moved on 2026-12-22.', 'Since `1a2b3c4` the sidebar is new.', 'Routes 30 ⇒ 28.', 'Changed 22/12/2026.']) assert.ok(hist(l), l);
+  for (const l of ['Needs node 22.12 or Python 3.12.', 'Image `node:22.12-slim`.', 'Retry 2 times, 1 s then 4 s.', 'Open 24/7.', 'A ratio 0.0 → 1.0, steps 1 → 4.', 'Id `1234567` is a sample.',
+    '```sql\nselect 1 -- 2026-01-01\n```', '```mermaid\nflowchart LR\n A["2026-12-01"] --> B\n```', '[spec](specs/2026-12-01-login.md)']) assert.ok(!hist(l), l);
+});
+
+test('shape: long cells and long lines, also with CRLF; short tables pass', () => {
+  assert.deepEqual(kinds(lintShape('docs/API.md', `| a | ${'word '.repeat(60)}|\r\n`, cfg)), ['long-cell']);
+  assert.deepEqual(kinds(lintShape('docs/API.md', 'word '.repeat(140), cfg)), ['long-line']);
+  assert.deepEqual(kinds(lintShape('CHANGELOG.md', '- ' + 'word '.repeat(140), cfg)), ['long-line']);
+  assert.deepEqual(lintShape('docs/API.md', '| a | b |\n|---|---|\n| GET `/x` | lists x |\n', cfg), []);
+});
+
+test('shape: a date line carrying a history is reported; an owner note is not', () => {
+  const at = (tail) => kinds(lintShape('docs/API.md', `> Last updated: 2026-11-28${tail}\n`, cfg));
+  assert.deepEqual(at(' · latest: new route · before that: 2026-11-20 renamed the export'), ['stamp-notes']);
+  assert.deepEqual(at(' · Owner: platform'), []);
+});
+
+test('shape: file length counts for current-state docs only', () => {
+  const long = 'x\n'.repeat(501);
+  assert.deepEqual(kinds(lintShape('docs/ARCHITECTURE.md', long, cfg)), ['long-file']);
+  assert.deepEqual(lintShape('CHANGELOG.md', long, cfg), []);
+});
+
+test('shape: with the old text given, only the lines just written are judged', () => {
+  const old = 'Old note 2026-01-01.\nKeep.';
+  assert.deepEqual(lintShape('docs/API.md', old + '\nNew clean line.', cfg, { old }), []);
+  assert.deepEqual(kinds(lintShape('docs/API.md', old + '\nAdded 2026-02-02.', cfg, { old })), ['history']);
+});
+
+test('shape: the gate only warns, limits are configurable, "shape": false turns it off', () => {
+  const root = tmpRepo({ 'docs/API.md': 'Moved 2026-12-22.\n' + 'word '.repeat(140) + '\n' });
+  const run = (extra) => runGate({ root, cfg: { ...cfg, ...extra }, files: ['docs/API.md'], now: '2026-11-28' });
+  const r = run({});
+  assert.equal(r.ok, true);
+  assert.deepEqual(kinds(r.warnings), ['history', 'long-line']);
+  assert.match(formatReport(r), /docs\/API\.md:1/);
+  assert.deepEqual(kinds(run({ shape: { maxLine: 900 } }).warnings), ['history']);
+  assert.deepEqual(kinds(run({ shape: { logs: ['docs/API.md'] } }).warnings), ['long-line']);
+  assert.deepEqual(kinds(run({ shape: { ignore: ['docs/API.md'] } }).warnings), []);
+  assert.deepEqual(run({ shape: false }).warnings, []);
+});
+
+test('rule level "warn" reminds without failing', () => {
+  const root = tmpRepo({ 'CHANGELOG.md': 'x' });
+  const soft = { ...cfg, rules: [{ ...cfg.rules[0], level: 'warn' }] };
+  const r = runGate({ root, cfg: soft, files: ['api/users.ts', 'CHANGELOG.md'], now: '2026-11-28' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(kinds(r.warnings), ['rule']);
+  assert.match(formatReport(r), /check docs\/API\.md/i);
+});
+
+test('CLI --shape: lists findings for every tracked doc, needs no config, always exits 0', () => {
+  const root = tmpRepo({ 'docs/API.md': 'Moved 2026-12-22.\n', 'docs/OK.md': '# Fine\n', 'node_modules/x/README.md': '2026-12-22' });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  fs.writeFileSync(path.join(root, '.gitignore'), 'node_modules\n');
+  const r = spawnSyncNode([GATE, '--root', root, '--shape']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /docs\/API\.md:1/);
+  assert.doesNotMatch(r.stdout, /OK\.md|node_modules/);
+});
+
+test('shape: the kit\'s own templates pass', () => {
+  const dir = fileURLToPath(new URL('../templates/', import.meta.url));
+  for (const f of fs.readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.md'))) {
+    assert.deepEqual(lintShape(f.split(path.sep).join('/'), fs.readFileSync(path.join(dir, f), 'utf8'), cfg), [], f);
+  }
 });

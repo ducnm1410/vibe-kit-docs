@@ -12,7 +12,7 @@
     { "id": "db", "code": ["{{migrations/**}}"], "docs": ["docs/DATA_MODEL.md", "docs/DATABASE_CHANGES.md"], "why": "data structure changed" },
     { "id": "infra", "code": ["{{Dockerfile}}", "{{.github/workflows/**}}", "{{railway*.json}}"], "docs": ["docs/SYSTEM_DESIGN.md", "docs/RUNBOOK.md"], "why": "infrastructure / deploy / jobs changed" },
     { "id": "scripts", "code": ["{{scripts/**}}", "package.json"], "docs": ["docs/COMMANDS.md"], "why": "commands added / changed" },
-    { "id": "arch", "code": ["{{src/**}}"], "docs": ["docs/ARCHITECTURE.md", "docs/SYSTEM_DESIGN.md"], "why": "blocks / boundaries / flows changed", "ignore": ["{{src/components/ui/**}}"] }
+    { "id": "arch", "code": ["{{src/**}}"], "docs": ["docs/ARCHITECTURE.md"], "why": "modules / boundaries / flows changed", "level": "warn", "ignore": ["{{src/components/ui/**}}"] }
   ],
   "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**", "CONTRIBUTING.md", "SECURITY.md"] },
   "checkLinks": true,

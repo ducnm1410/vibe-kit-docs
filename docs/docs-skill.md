@@ -1,19 +1,21 @@
 # docs: write, update and audit individual docs
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-23
 
 `/vibe-kit:docs [init|update|readme|audit|refactor] [--auto|--dry-run]`. With no mode: no CLAUDE.md yet ⇒ `init`, otherwise ⇒ `update`.
 
 | Mode | What it does | Writes files? |
 |---|---|---|
 | `init` | Builds CLAUDE.md, README and `docs/` from scratch for the repo's size. For the full set with the gate, use `docs-kit init` | yes (asks first if files already exist) |
-| `update` | Finds docs that drifted from recent changes (default: current branch vs the main branch) and fixes them. In a repo with `.docs-kit.json`, a mapped doc that was not updated is the highest-priority error | yes (fixes clear errors directly, asks for new rules) |
+| `update` | Finds docs that drifted from recent changes (default: current branch vs main) and fixes them; docs named in `.docs-kit.json` come first | yes (fixes clear errors directly, asks for new rules) |
 | `readme` | Writes a new README or scores the existing one against a first-screen checklist | yes / no |
 | `audit` | Reviews all docs: drift from code, dead links, redundant sections, contradictions in CLAUDE.md, suggests missing maps / diagrams | **no**, report only |
-| `refactor` | Splits an overly long CLAUDE.md / AGENTS.md: finds self-contradictions (asks you first), flags redundant rules, keeps the essentials at the root, moves area-specific rules into `.claude/rules/<topic>.md` with `paths:` | yes |
+| `refactor` | Splits an overly long CLAUDE.md / AGENTS.md: asks about contradictions, flags redundant rules, moves area rules into `.claude/rules/` | yes |
+| `refactor docs [path]` | Slims docs that grew long or mixed: shows a keep / move / delete table, waits for your OK, then rewrites one doc at a time | yes |
 
 ## Rules the skill follows
 
+- **Each doc holds only its own kind of content**, and an update replaces what is no longer true instead of adding a note. The table is in `skills/docs/rules/doc-types.md`.
 - **The project's rules win.** Dated handoff blocks, the `Last updated` line, an overview file that deliberately repeats routes, a dated CHANGELOG / DECISIONS: the skill respects all of these and does not treat them as errors.
 - **No accidental duplication.** A piece of information should have one owner; deliberate duplication needs a gate that keeps it in sync.
 - **Area-specific rules must live in `.claude/rules/` with `paths:`**, because Claude Code only auto-loads `CLAUDE.md` and `.claude/rules/`. A file placed directly in `.claude/` is never read.

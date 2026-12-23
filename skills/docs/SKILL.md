@@ -4,8 +4,8 @@ description: >
   Writes, updates, audits, and refactors project docs: CLAUDE.md, AGENTS.md,
   .claude/rules/, README.md, and docs/ trees. Modes init, update, readme,
   audit, refactor. Use for "write/update the docs", "docs drift", "audit the
-  docs", "write a README", "init claude", or when a long CLAUDE.md /
-  AGENTS.md needs splitting or pruning. Follows the repo's own doc conventions.
+  docs", "write a README", "init claude", when a long CLAUDE.md / AGENTS.md
+  needs splitting or pruning, or when docs are too long or mix content. Follows the repo's own doc conventions.
 argument-hint: '[init|update|readme|audit|refactor] [--auto|--dry-run] [--nested <dir>|--pattern <glob>]'
 ---
 
@@ -32,7 +32,7 @@ A second token of `--auto` is a cross-cutting modifier (see below).
 | `update`  | **yes** | Default when a `CLAUDE.md` already exists. "update", "sync", "refresh", "drift".       |
 | `readme`  |         | "readme", "write a README", "audit the README", or `$ARGUMENTS == "readme"`.          |
 | `audit`   |         | "audit", "review the docs", "doc health check", or `$ARGUMENTS == "audit"`.            |
-| `refactor`|         | "refactor CLAUDE.md", "split / shrink / prune my CLAUDE.md or AGENTS.md", or `$ARGUMENTS == "refactor"`. |
+| `refactor`|         | "refactor CLAUDE.md", "split / shrink / prune my CLAUDE.md or AGENTS.md", or `$ARGUMENTS == "refactor"`. With `docs [path]` ("slim / clean up the docs", "docs are messy"): the `docs/` tree instead. |
 
 **`--auto` modifier** — append to any mode token to enable the non-interactive guardrails.
 Typically passed by a hook or another skill as `Skill("vibe-kit:docs", "update --auto")`.
@@ -55,11 +55,12 @@ Target: this repo
 
 ## Shared Foundations (every mode loads these)
 
-Regardless of mode, every run is governed by three rule files.
+Regardless of mode, every run is governed by four rule files.
 Load them once on first need; do not reload them per phase.
 
 | File                                    | What it gives you                                                                              |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`rules/doc-types.md`](./rules/doc-types.md) | **What each doc holds, what it does not, how long it may be, and how to update it: replace, don't append.** |
 | [`rules/content-routing.md`](./rules/content-routing.md) | The Content Routing Rubric — which surface owns which kind of content, and why.                |
 | [`rules/placement-resolver.md`](./rules/placement-resolver.md) | The innermost-wins algorithm for picking the *specific* file (root vs nested CLAUDE.md, `.claude/rules/` with `paths:`, etc.). |
 | [`rules/writing-style.md`](./rules/writing-style.md) | Google + Microsoft style highlights, plain-language rules, and the agent-readable docs pattern. |
@@ -162,6 +163,9 @@ Detects drift, applies targeted fixes, and pushes new rules to the innermost-anc
    placed via [`placement-resolver.md`](./rules/placement-resolver.md).
    Priority tiers: P0 stale fixes apply immediately; P1 new patterns ask
    for confirmation; P2 polish skips unless requested.
+   **Replace, don't append:** edit or delete the lines the change made
+   false; add a line only for something new a reader has to know. No dates,
+   ids, or "was X, now Y" in a current-state doc ([`doc-types.md`](./rules/doc-types.md) §3).
    **Flows are drawn, not only described:** when a change adds or alters a
    flow, module boundary, data path or table, edit the existing Mermaid
    diagram in that doc in place, or add one for a new main flow
@@ -188,6 +192,8 @@ Use when an instruction file is too long or noisy. Full procedure: [`rules/refac
    Never a bare `.claude/<topic>.md`: Claude Code auto-loads only `CLAUDE.md` and `.claude/rules/`, so such a file is never read.
 5. **Flag for deletion** — table of redundant / vague / obvious / default-behaviour / outdated lines; delete after the user's OK.
 6. **Verify** — links, `paths:` globs, nothing lost, project-declared conventions intact. `--dry-run` previews only.
+
+**`refactor docs [path]`** slims a `docs/` tree that has grown long or mixed: a keep / move / delete table for the user to approve, then one doc at a time. Procedure: [`rules/refactor.md`](./rules/refactor.md) §6.
 
 ---
 
@@ -231,7 +237,7 @@ Produces a structured report covering every doc surface.
 2. **Per-surface audits**:
    - `CLAUDE.md` and `.claude/rules/` — see [`rules/claude-md.md`](./rules/claude-md.md) §5.
    - `README.md` and any per-package READMEs — see [`rules/readme.md`](./rules/readme.md) §4.
-   - `docs/` tree — see [`rules/docs-folder.md`](./rules/docs-folder.md) §3.
+   - `docs/` tree — see [`rules/docs-folder.md`](./rules/docs-folder.md) §7, and check each doc against [`rules/doc-types.md`](./rules/doc-types.md): content that belongs elsewhere, missing items, size. Run its §4 command; when many docs fail, recommend `refactor docs`.
 2b. **Contradictions and deletion candidates** — `refactor.md` Pass A and B, reported only (read-only).
 3. **Drift checks** — full set from [`rules/drift-detection.md`](./rules/drift-detection.md) §3 (dead paths, removed commands, broken `@imports`, hot-path leakage).
 4. **CI lint coverage** — see [`rules/maintenance.md`](./rules/maintenance.md) for the recommended `markdownlint` / Vale / alex / lychee stack.
@@ -272,6 +278,9 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
 - [ ] Every Mermaid diagram in a touched doc matches the code; a changed
       flow is changed in its diagram, a new main flow has one
       (`drift-detection.md` §4.1).
+- [ ] Nothing was added that belongs in another doc, and no note about the
+      change sits in a current-state doc (`doc-types.md` §4 command is clean
+      for the lines you wrote).
 - [ ] Summary table delivered, with a row per diagram edited or added.
 
 ### `readme`
@@ -288,6 +297,8 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
 - [ ] Contradictions resolved by the user (or listed as open).
 - [ ] Split-out rule files live in `.claude/rules/` (with `paths:` when scoped), never bare `.claude/<topic>.md`.
 - [ ] Deletions approved; links, `@imports`, and `paths:` globs verified.
+- [ ] `refactor docs`: every route, table, command, and limit in the old doc is
+      in the new one, or in the approved move / delete list.
 
 ### `audit`
 

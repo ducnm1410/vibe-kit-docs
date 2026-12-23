@@ -7,6 +7,9 @@
 //                written (mtime), so a session that runs past midnight is not told to re-date yesterday's docs.
 //                Days are local time, or `stamp.timeZone` / DOCS_TZ (e.g. a UTC CI for docs dated in Vietnam).
 //   4. links   — relative links in edited docs must point at files that exist (warning only)
+//   5. shape   — edited docs stay short and hold only their own kind of content: no history in a current-state doc,
+//                no paragraph in a table cell, no notes on the date line (warning only; "shape": false turns it off)
+//   A rule with "level": "warn" reminds instead of failing.
 // No dependencies. Node ≥ 18.
 //
 // Usage:
@@ -18,6 +21,7 @@
 //   node docs-gate.mjs --uninstall-hook
 //   node docs-gate.mjs --files a,b,c   # an explicit list (the Stop hook uses this)
 //   node docs-gate.mjs --files-from <path>   # one path per line
+//   node docs-gate.mjs --shape         # check 5 over every doc in the repo (or --files a,b); needs no config, exits 0
 //   add --json for JSON output; --root <dir> to point at a repo.
 // Skip with a reason: DOCS_SKIP="<reason>" (or the variable named by `skipEnv` in the config).
 // Exit codes: 0 = pass · 1 = fail · 2 = could not run (no config, not a git repo…).
@@ -144,6 +148,75 @@ export function dayIn(d, timeZone) {
 
 const stampZone = (cfg) => cfg?.stamp?.timeZone || process.env.DOCS_TZ || undefined;
 
+// ---------- shape ----------
+// Judges form, not wording, so it works in any language.
+const SHAPE = {
+  maxLine: 500, // characters in one line of text (about four sentences)
+  maxCell: 200, // characters in one table cell
+  maxLines: 500, // lines in a current-state doc
+  // Docs that are meant to carry dates: logs, plans, specs, and the handoff block of the agent files.
+  logs: ['**/{CHANGELOG,Changelog,changelog,HISTORY,RELEASES}*.md', '**/{*DECISIONS*,*decisions*,adr-*,ADR-*}.md', '**/{adr,ADR,decisions,specs,plans,archive}/**',
+    '**/{*DATABASE_CHANGES*,*HANDOFF*,*handoff*,*PLAN*,*plan}.md', '**/{CLAUDE,AGENTS,GEMINI}.md'],
+  ignore: ['**/node_modules/**', '**/SKILL.md', 'skills/**', '.claude/skills/**'], // prompts, not docs
+};
+const FULL_DATE = /(?<!\d)(?:20\d{2}[-/.](?:0?[1-9]|1[0-2])[-/.](?:[12]\d|3[01]|0?[1-9])|(?:[12]\d|3[01]|0?[1-9])[-/.](?:0?[1-9]|1[0-2])[-/.]20\d{2})(?!\d)/;
+// dd.mm / dd/mm. Not a version ("node 22.12"), a ratio ("12/12"), an amount or a measurement.
+const SHORT_DATE = /(?<![\d.,/$€v~^=:-]|(?:node|nodejs|npm|python|php|ruby|java|go|ubuntu|debian|postgres|postgresql|version)\s)(?!(\d\d)[./]\1)(?:0[1-9]|[12]\d|3[01])[./](?:0[1-9]|1[0-2])(?![\d/-]|\.\d|\s*(?:%|\$|€|USD|VND|ms|px|[KMG]B|s\b|x\b|×))/i;
+const COUNT_CHANGE = /(?<![\d.,])\d{2,}\s*(?:→|⇒|⟶|->|=>)\s*\d{2,}(?![.,]?\d)/; // not a range like 0.0 → 1.0
+const COMMIT = /`(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}`/;
+const hasDate = (t) => FULL_DATE.test(t) || SHORT_DATE.test(t);
+
+/** Findings for one doc: [{ kind, doc, line, lines, count, limit? }], one per kind. `old`: the text before an edit —
+ *  lines already in it are not judged, nor is the file's length. */
+export function lintShape(doc, text, cfg = {}, { old } = {}) {
+  if (cfg?.shape === false) return [];
+  const o = { ...SHAPE, ...(cfg?.shape || {}) };
+  if (matchAny(doc, o.ignore)) return [];
+  const isLog = matchAny(doc, o.logs);
+  const stamp = cfg?.stamp?.pattern ? new RegExp(cfg.stamp.pattern) : null;
+  const split = (t) => t.replace(/\n$/, '').split(/\r?\n/);
+  const before = old === undefined ? null : new Set(split(old));
+  const found = new Map();
+  const add = (kind, line, limit) => {
+    const f = found.get(kind) || { kind, shape: true, doc, line, lines: [], count: 0, ...(limit ? { limit } : {}) };
+    f.count++;
+    if (f.lines.length < 5) f.lines.push(line);
+    found.set(kind, f);
+  };
+  const all = split(text);
+  let fence = null;
+  all.forEach((raw, i) => {
+    const mark = raw.match(/^\s*(?:>\s*)*(`{3,}|~{3,})/)?.[1];
+    if (mark && (!fence || mark.startsWith(fence))) { fence = fence ? null : mark; return; }
+    if (fence || before?.has(raw)) return;
+    const line = raw.replace(/\]\([^)]*\)/g, ']'); // link targets are neither prose nor history
+    const m = stamp?.exec(line) || (i < 10 && /^>/.test(line) && FULL_DATE.exec(line));
+    if (m) {
+      const tail = line.slice(m.index + m[0].length);
+      if (tail.length > 80 || hasDate(tail)) add('stamp-notes', i + 1);
+      return;
+    }
+    if (/^\s*\|/.test(line)) {
+      if (line.split(/(?<!\\)\|/).some((c) => c.trim().length > o.maxCell)) add('long-cell', i + 1, o.maxCell);
+    } else if (line.length > o.maxLine) add('long-line', i + 1, o.maxLine);
+    if (!isLog && (COMMIT.test(line) || ((t) => hasDate(t) || COUNT_CHANGE.test(t))(line.replace(/`[^`]*`/g, '``')))) add('history', i + 1);
+  });
+  if (!isLog && !before && all.length > o.maxLines) add('long-file', o.maxLines + 1, o.maxLines);
+  return [...found.values()];
+}
+
+const SHAPE_TEXT = {
+  history: () => 'dates, commits or before → after counts in a current-state doc — state what is true now; the change goes in the CHANGELOG, the reason in DECISIONS',
+  'stamp-notes': () => 'the date line carries notes — keep only the date',
+  'long-cell': (w) => `table cell over ${w.limit} characters — a cell is a phrase; move the detail below the table, or drop it`,
+  'long-line': (w) => `line over ${w.limit} characters — cut it, or split it into short points`,
+  'long-file': (w) => `over ${w.limit} lines — cut what the code already says, or split it by topic`,
+};
+export function formatShape(w) {
+  const more = w.count > 1 ? ` (${w.count} lines: ${w.lines.join(', ')}${w.count > w.lines.length ? ', …' : ''})` : '';
+  return `${w.doc}:${w.line}: ${SHAPE_TEXT[w.kind](w)}${more}`;
+}
+
 // ---------- checks ----------
 export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cfg)) }) {
   const problems = [];
@@ -160,7 +233,7 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
     if (!hits.length) continue;
     const touched = (rule.docs || []).filter((d) => [...changed].some((f) => matchAny(f, [d])));
     if (!touched.length) {
-      problems.push({
+      (rule.level === 'warn' ? warnings : problems).push({
         kind: 'rule', rule: rule.id || rule.why || rule.docs.join(','),
         why: rule.why || '', code: hits.slice(0, 8), more: Math.max(0, hits.length - 8), docs: rule.docs,
       });
@@ -194,6 +267,7 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
         }
       }
     }
+    if (/\.mdx?$/i.test(f)) warnings.push(...lintShape(f, text, cfg));
     if (cfg.checkLinks !== false && /\.mdx?$/i.test(f)) {
       const dir = path.dirname(abs);
       const re = /\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -230,7 +304,9 @@ export function formatReport(res) {
     }
   }
   for (const w of res.warnings) {
-    if (w.kind === 'stamp-format') out.push(`  ! ${w.doc}: can't read the date "${w.raw}" — set stamp.format in .docs-kit.json`);
+    if (w.shape) out.push(`  ! ${formatShape(w)}`);
+    else if (w.kind === 'rule') out.push(`  ! [${w.rule}] changed ${w.code.join(', ')}${w.more ? ` (+${w.more})` : ''} — check ${w.docs.join(' · ')} still holds${w.why ? ` (${w.why})` : ''}`);
+    else if (w.kind === 'stamp-format') out.push(`  ! ${w.doc}: can't read the date "${w.raw}" — set stamp.format in .docs-kit.json`);
     else out.push(`  ! ${w.doc}: broken link → ${w.target}`);
   }
   return out.join('\n');
@@ -320,6 +396,7 @@ function parseArgs(argv) {
     else if (k === '--push-base') a.pushBase = true;
     else if (k === '--install-hook') { a.installHook = true; if (argv[i + 1] && !argv[i + 1].startsWith('--')) a.hookKind = argv[++i]; }
     else if (k === '--uninstall-hook') a.uninstallHook = true;
+    else if (k === '--shape') a.shape = true;
     else if (k === '--root') a.root = argv[++i];
     else if (k === '--files') a.files = argv[++i].split(',').filter(Boolean);
     else if (k === '--files-from') a.filesFrom = argv[++i];
@@ -348,6 +425,19 @@ async function main() {
     const r = installHook(root, kind);
     for (const n of r.notes) console.log('docs-gate: ' + n);
     process.exit(r.ok ? 0 : 1);
+  }
+  if (args.shape) {
+    const c = cfg || {};
+    const globs = c.docs || ['**/*.md', 'docs/**'];
+    const all = args.files || lines(git(root, ['-c', 'core.quotePath=false', 'ls-files', '--cached', '--others', '--exclude-standard']));
+    const docs = [...new Set(all)].filter((f) => /\.mdx?$/i.test(f) && matchAny(f, globs) && fs.existsSync(path.join(root, f)));
+    const found = docs.flatMap((f) => lintShape(f, fs.readFileSync(path.join(root, f), 'utf8'), c));
+    if (args.json) console.log(JSON.stringify(found, null, 2));
+    else {
+      for (const w of found) console.log('  ! ' + formatShape(w));
+      console.log(`docs-gate: ${docs.length} doc(s) read · ${new Set(found.map((w) => w.doc)).size} to slim down`);
+    }
+    process.exit(0);
   }
   if (!cfg) { console.error(`docs-gate: no ${CONFIG_FILE} in ${root} — run /vibe-kit:docs-kit init`); process.exit(2); }
   const skipVar = cfg.skipEnv || 'DOCS_SKIP';

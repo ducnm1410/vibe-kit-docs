@@ -14,6 +14,8 @@ The four surfaces, ordered by recurring token cost:
 | `README.md`                        | When a human visits the repo     | Humans                  | Zero (not auto-loaded) |
 | `docs/<topic>.md`                  | Only on explicit Read            | Humans + agent fallback | Zero (not auto-loaded) |
 
+For the named docs of a project (README, ARCHITECTURE, API, DATA_MODEL, RUNBOOK, …), [`doc-types.md`](./doc-types.md) says what each one holds and wins over the table below.
+
 ## 1. The Routing Table
 
 Classify each piece of content by kind, then route to the cheapest surface

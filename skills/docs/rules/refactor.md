@@ -1,6 +1,7 @@
-# Refactor — split and prune a bloated CLAUDE.md / AGENTS.md
+# Refactor — split and prune bloated agent files and docs
 
 Used by `refactor` mode, and by the contradiction and deletion passes inside `update` and `audit`.
+§1–5 cover the agent files (CLAUDE.md / AGENTS.md); §6 covers `docs/`.
 Goal: progressive disclosure. The root file keeps only what applies to every task; the rest moves to files that load only when relevant.
 
 ## 1. Pass A — Find contradictions (always first)
@@ -80,3 +81,24 @@ Use the YAML-sequence-of-quoted-globs form (see `placement-resolver.md` §6 for 
 - [ ] Every link and `@import` resolves.
 - [ ] Nothing lost except what the user approved for deletion.
 - [ ] Project-declared conventions (dated blocks, stamps, indexes mapping to moved files) still intact and their gate, if any, still passes.
+
+## 6. `refactor docs [path]` — slim an overgrown `docs/` tree
+
+Goal: each doc holds only its own kind of content ([`doc-types.md`](./doc-types.md)), complete and short. Facts survive; history, repetition, and narration go.
+
+1. **Measure.** Run the command in `doc-types.md` §4 without `--files` for the whole repo, or with the given path. Propose an order, worst current-state docs first, and work on **one doc at a time**. Work on a branch or a clean tree, so every cut can be undone.
+2. **List the facts first.** Before cutting, write down (in the scratchpad) what the doc must still contain: every route, table, command, job, permission, limit, failure mode, and warning. This list is what step 6 checks.
+3. **Sort every block** and show the table, then **wait for the user's OK**:
+
+   | Block (lines) | Verdict | Where / why |
+   |---|---|---|
+   | Route table (40–210) | keep, shorten cells | |
+   | "Why we changed the queue" (212–230) | move | DECISIONS |
+   | "14.03: 40 → 41 routes" (12) | delete | already in the CHANGELOG |
+
+   - **Keep:** true today and belongs here. Check it against the code; docs this long are often wrong too.
+   - **Move:** true, but another doc owns it. If that doc already says it, delete it here and link.
+   - **Delete:** history already in the CHANGELOG or git, repetition, narration of code. A reason, warning, or incident lesson found **only** here is never deleted silently: move it (DECISIONS, RUNBOOK) in one sentence.
+4. **Rewrite** the doc from the kept blocks. "Was X, now Y" becomes "Y". A paragraph in a cell becomes a phrase, with the detail below the table when it is needed.
+5. **Logs** (CHANGELOG, DECISIONS, HANDOFF_LOG): do not rewrite old entries. If the file is too large to use, offer to move entries older than the current quarter, unchanged, to `docs/archive/<name>-<period>.md`; new entries follow the short form.
+6. **Verify.** Tick off the list from step 2, run the `--shape` check, the link check, and the repo's own docs gate (some gates look for specific phrases or stamps: read them first). Report lines before → after, what moved where, and what was deleted.

@@ -5,6 +5,8 @@ reference material, and rationale. Structure follows the
 [Diátaxis framework](https://diataxis.fr/) by Daniele Procida, adopted
 by Django, NumPy, Cloudflare, Gatsby, and many others.
 
+A repo with the `docs-kit` set (`docs/ARCHITECTURE.md`, `docs/API.md`, …) keeps that flat layout: follow [`doc-types.md`](./doc-types.md), and do not move files into quadrant folders.
+
 ## 1. When to Have a `docs/` Tree
 
 | Project tier (from complexity triage) | `docs/` tree?                  | Notes                                       |

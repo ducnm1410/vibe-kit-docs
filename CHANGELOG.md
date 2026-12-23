@@ -4,7 +4,19 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+### Added
+- **Each doc holds only its own kind of content.** One table (`skills/docs/rules/doc-types.md`) says what every doc holds, what goes elsewhere, and how long it may be. `docs-kit` and `docs` read it before writing.
+- `/vibe-kit:docs refactor docs [path]` slims docs that grew long or mixed. It shows a keep / move / delete table and waits for your OK.
+- The docs gate warns about history in current-state docs, long cells and lines, notes on the date line, and overlong files. `--shape` lists them for a whole repo; `shape` in `.docs-kit.json` tunes it or turns it off. It never blocks.
+- In Claude Code, the same check runs on the text just written to a doc and tells Claude at once.
+- `"level": "warn"` on a rule reminds instead of blocking.
+
 ### Changed
+- **An update replaces what became false instead of appending a note.** The Stop hook, session-start rules, skills and templates all say so. A doc that is still right only gets a new date.
+- Doc templates are shorter and no longer overlap: permissions only in ARCHITECTURE, secrets only in SECURITY, no "update when" column in the docs index.
+- New repos: `src/**` ⇒ ARCHITECTURE reminds instead of blocking, HANDOFF_LOG keeps one line per session, and EXECUTION_PLAN keeps open tasks only. Existing repos keep their files and rules.
 - **The repo is now `ducnm1410/vibe-kit-docs`, and public.** Install with `/plugin marketplace add ducnm1410/vibe-kit-docs`; other agents clone it with plain `git clone`, no GitHub login. The plugin and marketplace are still named `vibe-kit`, so skills stay `/vibe-kit:…`. An install from the old name keeps working while GitHub redirects it; to move over, remove the `vibe-kit` marketplace, add the new name and install again (see `docs/troubleshooting.md`). Links in the README, docs, `plugin.json`, `install.mjs` and the code map's Ask help point at the new name.
 
 ## [0.6.2] - 2026-12-20

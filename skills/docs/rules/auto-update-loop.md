@@ -18,7 +18,7 @@ In auto mode the skill writes to **six** doc surfaces, not just `CLAUDE.md`:
 | `.claude/rules/<topic>.md`   | Path / pattern-scoped rules with `paths:` frontmatter. Verify load post-write.                   |
 | `AGENTS.md`                  | Cross-tool mirror. Symlink to `CLAUDE.md` if no Claude-specific divergence; otherwise `@import`. |
 | `README.md`                  | User-facing changes (new feature flag, new command, new env var).                                |
-| `docs/`                      | Diátaxis-routed narrative. New how-to for new task, new ADR for new decision.                    |
+| `docs/`                      | Per [`doc-types.md`](./doc-types.md): replace what became false; add only new facts. New decision ⇒ DECISIONS row or ADR. |
 | `CHANGELOG.md`               | Append-only `## Unreleased` section. Stop at the version-cut line — release tooling owns below.  |
 
 ## 2. Hard Constraints (auto mode only)

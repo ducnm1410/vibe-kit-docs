@@ -1,21 +1,9 @@
 # Architecture
 
 > Last updated: {{YYYY-MM-DD}}
-> CODE structure: blocks, boundaries, dependencies, permissions. The running system (infrastructure, jobs) is in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
+> How the CODE is split. The running system is in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), reasons are in [DECISIONS.md](DECISIONS.md).
 
-## 1. Problem
-
-{{What the project solves, for whom; how users coped before it existed.}}
-
-## 2. Architecture principles
-
-{{3–5 principles that drive every choice below. Examples: "read from the warehouse, write through the platform API", "every rule shared by client+server lives in shared/".}}
-
-1. **{{Principle}}** — {{why}}
-
-## 3. Block diagram
-
-{{Mermaid diagram of the real modules. Keep it small enough to stay correct.}}
+## Modules
 
 ```mermaid
 flowchart LR
@@ -24,36 +12,23 @@ flowchart LR
   API --> EXT[{{External service}}]
 ```
 
-## 4. Blocks
-
-| Block | Directory | Responsibility | Allowed to depend on |
+| Module | Directory | Responsibility | May depend on |
 |---|---|---|---|
 | {{UI}} | `{{src/}}` | {{…}} | {{shared/}} |
 | {{Server}} | `{{api/}}` | {{…}} | {{shared/, lib/}} |
 | {{Shared}} | `{{shared/}}` | {{…}} | nothing |
 
-### Mandatory boundaries
+**Boundaries:** {{e.g. the client never imports server code; guarded by test X}}
 
-- {{Example: the client does not import server code; guard: test X}}
+## Permissions
 
-## 5. Permissions
-
-| Layer | Checked where | Rule |
+| Layer | Checked in | Rule |
 |---|---|---|
-| Sign-in | `{{file}}` | {{…}} |
-| Per-object access (project / organization) | `{{file}}` | {{…}} |
-| Feature access | `{{file}}` | {{…}} |
+| {{Sign-in}} | `{{file}}` | {{…}} |
+| {{Per-object access}} | `{{file}}` | {{…}} |
 
-## 6. Main flows
+## Main flows
 
-{{Each flow 3–7 steps, from the user action to the final effect. Add a Mermaid `sequenceDiagram` or `flowchart` under a flow only when the steps are hard to follow in text.}}
+### {{Flow name}}
 
-### 6.1 {{Flow name}}
-
-1. {{…}}
-
-## 7. Screens / entry points
-
-| Screen / entry point | File | Which blocks it uses |
-|---|---|---|
-| {{…}} | `{{…}}` | {{…}} |
+1. {{3–7 steps, from the user action to the final effect; a Mermaid diagram when the steps branch}}

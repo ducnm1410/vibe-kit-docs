@@ -1,7 +1,7 @@
 # API
 
 > Last updated: {{YYYY-MM-DD}}
-> EVERY request the server accepts. Adding / changing / removing a route ⇒ update this file in the same commit (the docs gate checks).
+> Every request the server accepts: what the caller needs to know, not how the handler works.
 
 ## Conventions
 
@@ -19,14 +19,13 @@
 
 ## {{Group 1}}
 
-### `{{GET}} {{/api/resource}}`
+| Route | What it does | Permission |
+|---|---|---|
+| `{{GET}} {{/api/resource}}` | {{One phrase; say so if it WRITES real data}} | {{…}} |
 
-{{One sentence: what it does for the caller. State clearly if it WRITES real data / calls an external service.}}
+<!-- Add a block like this only for a route whose parameters, result or errors need explaining. -->
+### `{{POST}} {{/api/resource}}`
 
-| | |
-|---|---|
-| Permission | {{…}} |
-| Parameters | `{{name}}` ({{type, required}}) — {{meaning}} |
-| Returns | `{{ shape }}` |
-| Errors | `400` {{…}} · `404` {{…}} |
-| Used by | {{screen / script}} |
+- **Parameters:** `{{name}}` ({{type, required}}): {{meaning}}
+- **Returns:** `{{ shape }}`
+- **Errors:** `{{409}}` {{when}} (common errors are under Conventions)

@@ -30,7 +30,8 @@ Templates: `${CLAUDE_SKILL_DIR}/templates/`. In an agent other than Claude Code,
    - CI: added only if the repo already has GitHub Actions workflows (`detect.mjs` → `signals.githubActions`); otherwise skipped. `--ci` / `--no-ci` override.
    - Link problems found while writing are fixed, not reported as warnings to the user.
    Never commit or push unless asked.
-6. Every doc in `docs/` carries `> Last updated: YYYY-MM-DD` (today), or the equivalent phrase in the configured language (then set `stamp.pattern` to match).
+6. Every doc in `docs/` carries `> Last updated: YYYY-MM-DD` (today), or the equivalent phrase in the configured language (then set `stamp.pattern` to match). Only the date: no notes on that line.
+7. **Each doc holds only its own kind of content, briefly.** Read [`../docs/rules/doc-types.md`](../docs/rules/doc-types.md) before writing any doc: what each file holds, what goes elsewhere, size limits, and "replace, don't append". Pass it to every subagent that writes docs.
 
 ## Choose a mode
 
@@ -70,27 +71,27 @@ This step is **not optional**: init and adopt always produce a code map, because
 - `codemap/` stays out of git (it ignores itself). Its Health findings (secrets in code, open tables, public endpoints) go into the final report.
 - Skip only with `--no-map` or when the user says so; then read README, manifests, entry points and 1–2 files per area instead.
 
-Also read the README, manifests, entry points and deploy config. Large repo ⇒ split the doc writing across parallel subagents by file (ARCHITECTURE, API, DATA_MODEL…); give each its template, the principles above, the code map, and the relevant source files.
+Also read the README, manifests, entry points and deploy config. Large repo ⇒ split the doc writing across parallel subagents by file (ARCHITECTURE, API, DATA_MODEL…); give each its template, the principles above, `doc-types.md`, the code map, and the relevant source files.
 
 ### 4. Write docs from the templates
 
-Templates in `templates/` mirror their destination paths. Per file:
+Templates in `templates/` mirror their destination paths. Their headings are the most a doc needs: delete the ones with nothing to say, and add none that `doc-types.md` gives to another file. Links to docs you did not create are removed. Per file:
 - **README** — the first sentence answers "what is it, for whom"; quick start actually runs (commands from the manifest); the env-var table comes from `.env.example` / code reading `process.env`.
 - **CLAUDE.md** — ≤ 200 lines; fill the handoff block with the first session (today: "docs bootstrapped with vibe-kit"); real commands; keep only the docs-map rows for files you created. Existing CLAUDE.md ⇒ add only the missing sections (handoff block, docs workflow, docs map) — don't rewrite it.
 - **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, 1–3 main flows.
-- **API** — every route (the code map lists them; otherwise grep the framework's route definitions). Count and state the total.
+- **API** — every route, one table row each (the code map lists them; otherwise grep the framework's route definitions); a block only where parameters or errors need explaining. Count and state the total.
 - **DATA_MODEL / DATABASE_CHANGES** — from migration / schema files; one ledger row per migration, status "unknown whether applied" when you can't verify.
 - **SYSTEM_DESIGN / RUNBOOK** — from deploy config, cron, CI workflows, clients of external services.
 - **COMMANDS** — every script in the manifest; the "Writes?" column comes from the script's code (writes to a DB / calls a write API ⇒ yes).
-- **DECISIONS** — decisions visible in the code (DB, framework, principles stated in comments); mark "inferred from code" when there's no explicit source.
-- **CHANGELOG** — one "docs bootstrapped" entry; with git history you may summarise 5–10 milestones under `## [Before this changelog]`.
+- **DECISIONS** — decisions visible in the code (DB, framework, principles stated in comments); one sentence each for decision and reason; mark "inferred from code" when there's no explicit source.
+- **CHANGELOG** — one "docs bootstrapped" entry; with git history you may summarise 5–10 milestones, one line each, under `## [Before this changelog]`.
 
 ### 5. `.docs-kit.json` — the mapping
 
 From `templates/docs-kit.json`, written for the repo's REAL folders (never leave template globs that match nothing):
 - `language`: `en` unless decided otherwise in principle 3.
 - `code`: every folder with code that runs. `ignore`: tests, fixtures, generated files.
-- `rules`: each code area ⇒ the doc it must update. At least: routes ⇒ API · migrations ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · core modules ⇒ ARCHITECTURE. Pure UI areas (shared components, styles) usually need NO rule — don't make the gate a nuisance.
+- `rules`: each code area ⇒ the doc it must update. At least: routes ⇒ API · migrations ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · core modules ⇒ ARCHITECTURE. Pure UI areas (shared components, styles) usually need NO rule. A broad rule (all of `src/**` ⇒ ARCHITECTURE) gets `"level": "warn"`: it reminds without blocking, because most such changes leave the doc true and a block only breeds filler. Precise rules (routes, migrations, deploy, scripts) block.
 - `always`: `["CHANGELOG.md"]` (drop it if the repo keeps no changelog).
 - `stamp.pattern` matches the date line the repo actually uses (an existing different line ⇒ write a regex for it).
 - `handoff`: where the handoff lives (e.g. `CLAUDE.md (handoff block)`).
@@ -112,17 +113,17 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 ### 8. Verify and report
 
-1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links.
+1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links, and no shape warnings (history in a current-state doc, overlong cells / lines / files, notes on the date line). Fix them; explain any you keep.
 2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
 3. Report: the code map URL (and its high-severity Health items) · file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, git pre-push hook on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 
-`node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff and update exactly the named doc (use the `docs` skill for deep content), including its Mermaid diagrams: change the flow in the diagram, not just in a new paragraph, and add a diagram for a new main flow (`docs` skill, `rules/drift-detection.md` §4.1). Update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`.
+`node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff, find the lines in the named doc that it made false, and replace or delete them; add a line only for something new a reader has to know, never a note about the change (`doc-types.md` §3). If nothing there became false, change only its date line. Include the Mermaid diagrams: change the flow in the diagram, not just in a new paragraph, and add a diagram for a new main flow (`docs` skill, `rules/drift-detection.md` §4.1). Update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`; if they have grown long and mixed (`--shape` lists them), suggest `/vibe-kit:docs refactor docs`.
 
 ## tune
 
-Read the failure the user complains about. False block (change needs no docs) ⇒ narrow `code` / add `ignore` on that rule. Miss ⇒ add a rule. Prove it with `docs-gate.mjs --files <example>`. Record the change in the CHANGELOG (`Changed`).
+Read the failure the user complains about. False block (change needs no docs) ⇒ narrow `code`, add `ignore`, or set `"level": "warn"` on that rule. A shape warning that is wrong for this repo ⇒ `shape` (`logs`, `ignore`, limits; see `docs/configuration.md` of the plugin). `"level"` and `shape` need the current gate script: run `install-gate`. Miss ⇒ add a rule. Prove it with `docs-gate.mjs --files <example>`. Record the change in the CHANGELOG (`Changed`).
 
 ## Pitfalls
 

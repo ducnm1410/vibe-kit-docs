@@ -40,7 +40,8 @@ if (process.env[skipVar]) process.exit(0);
 
 const res = runGate({ root, cfg, files });
 res.problems = res.problems.filter((p) => !(p.kind === 'stamp' && fromGit.has(p.doc)));
-res.warnings = res.warnings.filter((w) => !fromGit.has(w.doc));
+// How long or how clean an existing doc is, is not this turn's job: track-edit.mjs already spoke up about new text.
+res.warnings = res.warnings.filter((w) => !fromGit.has(w.doc) && !w.shape);
 res.ok = res.problems.length === 0;
 if (res.ok) process.exit(0);
 
@@ -53,7 +54,8 @@ const reason = [
   report,
   '',
   'Docs did not follow the code (this repo\'s rules in .docs-kit.json). Before finishing:',
-  '- update exactly the docs listed above to match the code as it is now (you can use /vibe-kit:docs update), plus the CHANGELOG and the "Last updated" line;',
+  '- in exactly the docs listed above, find the lines this change made false and replace or delete them (you can use /vibe-kit:docs update). Do not append a note about the change: docs state what is true now, the CHANGELOG gets one line on what changed;',
+  '- if a listed doc is still right as it stands, say so and change only its "Last updated" date;',
   '- when the change adds or alters a flow, module, data path or table, edit the Mermaid diagram in that doc in place (or add one for a new main flow), not just the prose;',
   '- if this change genuinely needs no docs (e.g. a color or copy tweak), tell the user why instead of editing docs for the sake of it.',
 ].join('\n');

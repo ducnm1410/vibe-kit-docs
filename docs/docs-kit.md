@@ -1,6 +1,6 @@
 # docs-kit: set up and maintain the doc set
 
-> Last updated: 2026-11-28
+> Last updated: 2026-12-23
 
 `/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
@@ -29,6 +29,7 @@
 
 - It never overwrites existing docs; the repo's own rules win over the kit's templates.
 - Docs are written in English by default. Set `"language"` in `.docs-kit.json` (for example `"vi"`) to write them in another language; if the repo's existing docs already use another language, the skills follow that.
+- Each doc holds only its own kind of content and stays short ([doc-set.md](doc-set.md)).
 - Numbers (route count, table count) are counted with a command before being written.
 - Every doc in `docs/` has the line `> Last updated: YYYY-MM-DD`.
 

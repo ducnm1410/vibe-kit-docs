@@ -147,3 +147,37 @@ test('SessionStart: a code map behind HEAD is refreshed in the background; work 
   g('config', 'codemap.auto', 'false');
   assert.match(hook('session-start.mjs', { session_id: sid(), cwd: d }).stdout, /automatic refresh is off/);
 });
+
+test('PostToolUse: an edit that puts history into a current-state doc gets a note, never a block', () => {
+  const d = repo(CFG);
+  const f = path.join(d, 'docs/API.md');
+  const run = (tool_input, file = f) => hook('track-edit.mjs', { session_id: sid(), cwd: d, tool_input: { file_path: file, ...tool_input } });
+  const r = run({ old_string: 'There are 40 routes.', new_string: 'There are 41 routes (14.03: 40 → 41).' });
+  assert.equal(r.status, 0);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.decision, undefined);
+  assert.equal(out.hookSpecificOutput.hookEventName, 'PostToolUse');
+  assert.match(out.hookSpecificOutput.additionalContext, /docs\/API\.md/);
+  assert.equal(run({ old_string: 'There are 40 routes.', new_string: 'There are 41 routes.' }).stdout, '');
+  assert.equal(run({ old_string: 'Old note 2026-01-01.', new_string: 'Old note 2026-01-01.\nNew line.' }).stdout, '', 'text already there is not blamed on this edit');
+  assert.notEqual(run({ content: 'Moved 2026-12-22.' }).stdout, '', 'Write');
+  assert.notEqual(run({ edits: [{ old_string: 'a', new_string: 'b' }, { old_string: 'c', new_string: 'Moved 2026-12-22.' }] }).stdout, '', 'MultiEdit');
+  assert.equal(run({ new_string: 'const d = "2026-12-22";' }, path.join(d, 'api/a.ts')).stdout, '', 'code');
+});
+
+test('PostToolUse: silent without .docs-kit.json', () => {
+  const d = repo(null);
+  assert.equal(hook('track-edit.mjs', { session_id: sid(), cwd: d, tool_input: { file_path: path.join(d, 'docs/API.md'), content: 'Moved 2026-12-22.' } }).stdout, '');
+});
+
+test('Stop: the reason lists forgotten docs, not how long existing docs are', () => {
+  const d = repo(CFG);
+  const s = sid();
+  fs.writeFileSync(path.join(d, 'api/a.ts'), 'x');
+  fs.writeFileSync(path.join(d, 'docs/API.md'), 'Moved 2026-12-22.\n');
+  for (const f of ['api/a.ts', 'docs/API.md']) hook('track-edit.mjs', { session_id: s, cwd: d, tool_input: { file_path: path.join(d, f) } });
+  const reason = JSON.parse(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout).reason;
+  assert.match(reason, /CHANGELOG\.md/);
+  assert.doesNotMatch(reason, /docs\/API\.md:1/);
+  assert.match(reason, /replace/i);
+});

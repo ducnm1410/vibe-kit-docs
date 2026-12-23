@@ -6,7 +6,7 @@
 ## 🧭 Session handoff — read first
 
 > **Latest session:** {{YYYY-MM-DD}} — {{what was just done, 1 line}} · history: [docs/HANDOFF_LOG.md](docs/HANDOFF_LOG.md)
-> Block rule: max 2 ▶ blocks, each ≤ 8 lines; a new session REPLACES the old block and moves it verbatim to the top of docs/HANDOFF_LOG.md.
+> Block rule: max 2 ▶ blocks, each ≤ 8 lines; a new session REPLACES the old block and leaves one line about it at the top of docs/HANDOFF_LOG.md.
 >
 > ### ▶ {{dd.mm}} — {{task name}} ({{status: uncommitted / pushed / deployed}})
 > · Done: {{…}}
@@ -19,8 +19,9 @@
 
 ## Workflow for every change (mandatory — details: [.claude/rules/docs-process.md](.claude/rules/docs-process.md))
 
-1. **Docs ship with the code (by the time you push).** The "what changed ⇒ which doc to update" table lives in `.docs-kit.json`; the gate `node scripts/docs-gate.mjs` checks it (Claude Code hook at the end of each turn + git pre-push for the whole branch + CI). Intermediate commits (e.g. TDD steps) may land without docs. Docs describe the CURRENT STATE; numbers are re-measured; a changed flow is changed in its Mermaid diagram too, and a new main flow gets one.
-2. **CHANGELOG** for every user-visible change (Keep a Changelog). DB structure change ⇒ a `Migration` entry with the file name.
+1. **Docs ship with the code (by the time you push).** The "what changed ⇒ which doc to update" table lives in `.docs-kit.json`; the gate `node scripts/docs-gate.mjs` checks it at the end of each turn, at push and in CI.
+   Each doc holds only its own kind of content, states what is true now, and stays short: **replace** the lines the change made false, never append a note about the change. A changed flow is changed in its Mermaid diagram too.
+2. **CHANGELOG**: one line per user-visible change (Keep a Changelog). DB structure change ⇒ a `Migration` entry with the file name.
 3. **Big work gets a spec** in `docs/specs/` + a row in `docs/EXECUTION_PLAN.md`; if reality drifts from the spec ⇒ fix the spec FIRST, then code.
 4. **Gate before ticking done:** `{{lint command}}` · `{{test command}}` · `node scripts/docs-gate.mjs` · re-read `git diff` · run the task's exact acceptance command and paste the result into the commit message.
 5. **Leave a trail:** update the 🧭 block above (replace, don't insert), EXECUTION_PLAN, CHANGELOG.

@@ -59,7 +59,7 @@ Explicit commands, if you prefer: in Claude Code `/vibe-kit:docs-kit init` · `a
 | Skill | What it does |
 |---|---|
 | **docs-kit** | Sets up the doc set for the repo's size, writes the code ⇒ docs table (`.docs-kit.json`), installs the gate in git and CI, builds the code map |
-| **docs** | Writes, updates and audits individual docs (CLAUDE.md, AGENTS.md, README, `docs/`); splits an overlong CLAUDE.md; finds docs whose content drifted |
+| **docs** | Writes, updates and audits individual docs (CLAUDE.md, AGENTS.md, README, `docs/`); splits an overlong CLAUDE.md; slims docs that grew long or mixed; finds docs whose content drifted |
 | **code-map** | The interactive code map: names, descriptions, connections, flows, health check, Ask bar; a blueprint from a PRD before any code exists |
 | **diagram** | On request: polished HTML / SVG / PNG / PDF diagrams, 50+ types, your own brand skin; imports draw.io, Mermaid, Excalidraw, PlantUML |
 
@@ -68,7 +68,7 @@ Explicit commands, if you prefer: in Claude Code `/vibe-kit:docs-kit init` · `a
 | Git **pre-push** gate | Every agent, and people | Blocks a push while code changed and its docs didn't (whole branch, so multi-commit work isn't blocked commit by commit) |
 | Git **post-commit** | Every agent, and people | Refreshes the code map in the background: new files, renames, changed flows; no tokens |
 | **Session start** | Claude Code, Codex, Gemini CLI, Antigravity, Qwen, Cursor, Copilot, Windsurf | Tells the agent the repo's docs rules, the docs out of step, and the map's status |
-| **Edit tracking + Stop** | Claude Code | Won't let the agent end its turn with docs lagging; blocks once and names the doc to fix |
+| **Edit tracking + Stop** | Claude Code | Won't let the agent end its turn with docs lagging; blocks once and names the doc to fix. Notes text that is too long or in the wrong doc |
 
 Everything is silent in a repo without `.docs-kit.json` or a code map.
 

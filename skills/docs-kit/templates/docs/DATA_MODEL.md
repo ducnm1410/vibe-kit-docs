@@ -16,9 +16,9 @@ erDiagram
 
 {{One sentence: what the table holds, who writes it, who reads it.}}
 
+<!-- Columns whose name says it all (id, created_at) can be left out. -->
 | Column | Type | Meaning | Notes |
 |---|---|---|---|
-| `id` | {{uuid}} | primary key | |
 | `{{column}}` | {{…}} | {{business meaning}} | {{nullable? default? FK?}} |
 
 **Indexes:** {{…}} · **Access control (RLS / policy):** {{…}} · **Reference data:** {{…}}

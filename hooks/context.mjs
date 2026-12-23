@@ -19,9 +19,10 @@ export async function sessionContext(cwd, { agent = 'claude' } = {}) {
     }
     if (cfg) {
       out.push('[vibe-kit] This repo keeps docs in step with code (.docs-kit.json):');
-      for (const r of cfg.rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ update ${r.docs.join(' / ')}`);
+      for (const r of cfg.rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ ${r.level === 'warn' ? 'check' : 'update'} ${r.docs.join(' / ')}`);
       if (cfg.rules.length > 12) out.push(`- … +${cfg.rules.length - 12} more rules`);
       if (cfg.always.length) out.push(`- any code change ⇒ update ${cfg.always.join(', ')}`);
+      out.push('- update = replace what is no longer true, never append a note; history goes in the CHANGELOG, reasons in DECISIONS, and the date line holds only the date');
       out.push('- a changed flow ⇒ edit its Mermaid diagram in place; a new main flow ⇒ add a diagram (not prose alone)');
       if (cfg.language) out.push(`Docs language: ${cfg.language} (write and update docs in this language).`);
       if (cfg.handoff) out.push(`Session handoff: read ${cfg.handoff} before starting.`);

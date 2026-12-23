@@ -1,48 +1,38 @@
 # System design
 
 > Last updated: {{YYYY-MM-DD}}
-> The system AT RUNTIME: infrastructure, services, background jobs, data flow, fault tolerance. Code structure is in [ARCHITECTURE.md](ARCHITECTURE.md).
+> How the system RUNS. Code structure is in [ARCHITECTURE.md](ARCHITECTURE.md), deploy steps are in [RUNBOOK.md](RUNBOOK.md).
 
-## 1. Infrastructure
+## Infrastructure
 
 | Component | Runs on | Role | Config |
 |---|---|---|---|
-| {{Web/API}} | {{Railway / Vercel / VM}} | {{…}} | `{{config file}}` |
+| {{Web / API}} | {{Railway / Vercel / VM}} | {{…}} | `{{config file}}` |
 | {{Database}} | {{Supabase / RDS}} | {{…}} | {{…}} |
-| {{Background job / cron}} | {{…}} | {{…}} | {{schedule}} |
 
-**Environments:** {{dev / staging / production — which shares data with which}}
+**Environments:** {{dev / staging / production, and which share data}}
 
-## 2. External services
+## External services
 
-| Service | Used for | Authentication | Rate limit / quota | On failure |
+| Service | Used for | Authentication | Limit | On failure |
 |---|---|---|---|---|
 | {{…}} | {{…}} | {{OAuth / key}} | {{…}} | {{retry / skip / alert}} |
 
-## 3. Data flow
-
-{{Where data comes from → which steps it passes through → where it lives → who reads it. Include a Mermaid `flowchart` of the data flow.}}
+## Data flow
 
 ```mermaid
 flowchart LR
   SRC[{{Source}}] --> JOB[{{Job / pipeline}}] --> STORE[({{Store}})] --> READ[{{Who reads it}}]
 ```
 
-## 4. Background jobs and schedules
+## Background jobs
 
-| Job | Schedule | What it does | Log / monitoring | Safe to re-run? |
-|---|---|---|---|---|
-| {{…}} | {{cron, timezone}} | {{…}} | {{…}} | {{yes / no}} |
+| Job | Schedule | What it does | Safe to re-run? |
+|---|---|---|---|
+| {{…}} | {{cron, timezone}} | {{…}} | {{yes / no}} |
 
-## 5. Cache and consistency
+## Cache and limits
 
-{{What is cached, for how long, when it refreshes; how stale the data can be (D-1?).}}
-
-## 6. Fault tolerance and limits
-
-- {{Token expiry, external API down, job dies midway — what the system does}}
+- {{What is cached, for how long, how stale it can be}}
 - {{Known limits: record count, file size, duration}}
-
-## 7. Operational security
-
-- {{Where secrets live, what is encrypted, who can access production}}
+- {{What happens when a token expires or a job dies midway}}
