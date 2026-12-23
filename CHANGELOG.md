@@ -4,6 +4,11 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-23
+
+### Fixed
+- The Stop hook and session-start rules mention the date line only in repos that use one (`stamp` in `.docs-kit.json`). A repo that keeps no dates in its docs was told to change a line it does not have.
+
 ## [0.7.1] - 2026-12-23
 
 ### Fixed

@@ -181,3 +181,20 @@ test('Stop: the reason lists forgotten docs, not how long existing docs are', ()
   assert.doesNotMatch(reason, /docs\/API\.md:1/);
   assert.match(reason, /replace/i);
 });
+
+test('the date line is mentioned only where the repo uses one', () => {
+  const texts = (cfg) => {
+    const d = repo(cfg);
+    const s = sid();
+    fs.writeFileSync(path.join(d, 'api/a.ts'), 'x');
+    hook('track-edit.mjs', { session_id: s, cwd: d, tool_input: { file_path: path.join(d, 'api/a.ts') } });
+    return [JSON.parse(hook('stop-gate.mjs', { session_id: s, cwd: d }).stdout).reason, hook('session-start.mjs', { session_id: s, cwd: d }).stdout];
+  };
+  const [stop, start] = texts(CFG);
+  assert.match(stop, /do not add one/);
+  assert.doesNotMatch(stop, /change only its "last updated"/);
+  assert.doesNotMatch(start, /date line/);
+  const [stop2, start2] = texts({ ...CFG, stamp: { pattern: 'Last updated: (\\d{4}-\\d{2}-\\d{2})' } });
+  assert.match(stop2, /change only its "last updated"/);
+  assert.match(start2, /date line/);
+});

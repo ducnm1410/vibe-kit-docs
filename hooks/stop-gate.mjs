@@ -55,7 +55,9 @@ const reason = [
   '',
   'Docs did not follow the code (this repo\'s rules in .docs-kit.json). Before finishing:',
   '- in exactly the docs listed above, find the lines this change made false and replace or delete them (you can use /vibe-kit:docs update). Do not append a note about the change: docs state what is true now, the CHANGELOG gets one line on what changed;',
-  '- if a listed doc is still right as it stands, say so and change only its "Last updated" date;',
+  cfg.stamp?.pattern
+    ? '- if a listed doc is still right as it stands, say so and change only its "last updated" date;'
+    : '- if a listed doc is still right as it stands, leave it and say so (this repo keeps no date line in its docs: do not add one);',
   '- when the change adds or alters a flow, module, data path or table, edit the Mermaid diagram in that doc in place (or add one for a new main flow), not just the prose;',
   '- if this change genuinely needs no docs (e.g. a color or copy tweak), tell the user why instead of editing docs for the sake of it.',
 ].join('\n');

@@ -42,10 +42,10 @@ They carry dates. Newest first, except numbered decisions. Never rewrite old ent
 2. **Complete means every item, not every detail.** Every route, table, command, job, and module has its row; each row is short. Never drop an item, a permission, a limit, or a failure mode to save space.
 3. **Leave out what the code shows at a glance:** function-by-function narration, file lists, copied types.
 4. **A table cell is a phrase** (≤ 200 characters). **A line is at most about four sentences** (≤ 500). Longer detail goes below the table, or away.
-5. **The date line holds only the date.** No "latest: … · before that: …".
+5. **The date line holds only the date.** No "latest: … · before that: …". A repo without date lines (no `stamp` in `.docs-kit.json`) gets none.
 6. **No empty sections.** Delete a heading with nothing to say; never write "N/A" under it.
 7. **Too long after an honest cut?** Split by topic (`docs/api/<group>.md`) and link; don't squeeze sentences until they are unreadable.
-8. **Nothing in the doc became false?** Change nothing but the date line.
+8. **Nothing in the doc became false?** Change nothing but the date line, if the repo has one.
 
 Example, for a route added to `docs/API.md`:
 
