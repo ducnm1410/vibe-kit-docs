@@ -84,10 +84,14 @@ Use the YAML-sequence-of-quoted-globs form (see `placement-resolver.md` §6 for 
 
 ## 6. `refactor docs [path]` — slim an overgrown `docs/` tree
 
-Goal: each doc holds only its own kind of content ([`doc-types.md`](./doc-types.md)), complete and short. Facts survive; history, repetition, and narration go.
+Goal: each doc holds only its own kind of content ([`doc-types.md`](./doc-types.md)), complete, short, and **true to the code as it is now**. The code is the source of truth, not the old doc. True facts survive; history, repetition, and narration go.
 
 1. **Measure.** Run the command in `doc-types.md` §4 without `--files` for the whole repo, or with the given path. Propose an order, worst current-state docs first, and work on **one doc at a time**. Work on a branch or a clean tree, so every cut can be undone.
-2. **List the facts first.** Before cutting, write down (in the scratchpad) what the doc must still contain: every route, table, command, job, permission, limit, failure mode, and warning. This list is what step 6 checks.
+2. **List the facts from the code first.** Before cutting, write down (in the scratchpad) what the doc must contain:
+   - Take routes, tables, commands, jobs, and environment variables **from the code** (route definitions, migrations / schema, manifest, cron config; `codemap/query.mjs` helps), with their count.
+   - Add the permissions, limits, failure modes, and warnings the old doc mentions, each checked in the code (file and line).
+   - Compare the two: in the code but not in the doc ⇒ add; in the doc but not in the code ⇒ remove; different ⇒ the code wins.
+   - What the code cannot confirm (console settings, quotas, who to contact) ⇒ keep it and list it for the user. Never guess.
 3. **Sort every block** and show the table, then **wait for the user's OK**:
 
    | Block (lines) | Verdict | Where / why |
@@ -95,10 +99,13 @@ Goal: each doc holds only its own kind of content ([`doc-types.md`](./doc-types.
    | Route table (40–210) | keep, shorten cells | |
    | "Why we changed the queue" (212–230) | move | DECISIONS |
    | "14.03: 40 → 41 routes" (12) | delete | already in the CHANGELOG |
+   | "Token lasts 7 days" (55) | fix | the code says 1 day (`auth.ts:20`) |
+   | `POST /refunds` (missing) | add | `billing.routes.ts:88` |
 
-   - **Keep:** true today and belongs here. Check it against the code; docs this long are often wrong too.
+   - **Keep:** confirmed in the code, and belongs here.
+   - **Fix / add:** the code says otherwise, or has something the doc lacks. Cite the file and line.
    - **Move:** true, but another doc owns it. If that doc already says it, delete it here and link.
    - **Delete:** history already in the CHANGELOG or git, repetition, narration of code. A reason, warning, or incident lesson found **only** here is never deleted silently: move it (DECISIONS, RUNBOOK) in one sentence.
 4. **Rewrite** the doc from the kept blocks. "Was X, now Y" becomes "Y". A paragraph in a cell becomes a phrase, with the detail below the table when it is needed.
 5. **Logs** (CHANGELOG, DECISIONS, HANDOFF_LOG): do not rewrite old entries. If the file is too large to use, offer to move entries older than the current quarter, unchanged, to `docs/archive/<name>-<period>.md`; new entries follow the short form.
-6. **Verify.** Tick off the list from step 2, run the `--shape` check, the link check, and the repo's own docs gate (some gates look for specific phrases or stamps: read them first). Report lines before → after, what moved where, and what was deleted.
+6. **Verify against the code.** Recount routes, tables, commands, and jobs in the code and in the new doc: the numbers match, or the report says why. Every path and command named in the doc exists. Tick off the list from step 2, run the `--shape` check, the link check, and the repo's own docs gate (some gates look for specific phrases or stamps: read them first). Report lines before → after, what moved where, what was deleted, what was wrong and is now fixed, and what the code could not confirm.

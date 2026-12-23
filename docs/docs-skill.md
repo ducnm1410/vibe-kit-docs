@@ -11,7 +11,7 @@
 | `readme` | Writes a new README or scores the existing one against a first-screen checklist | yes / no |
 | `audit` | Reviews all docs: drift from code, dead links, redundant sections, contradictions in CLAUDE.md, suggests missing maps / diagrams | **no**, report only |
 | `refactor` | Splits an overly long CLAUDE.md / AGENTS.md: asks about contradictions, flags redundant rules, moves area rules into `.claude/rules/` | yes |
-| `refactor docs [path]` | Slims docs that grew long or mixed: shows a keep / move / delete table, waits for your OK, then rewrites one doc at a time | yes |
+| `refactor docs [path]` | Slims docs that grew long or mixed: checks each against the current code, shows a keep / fix / move / delete table, waits for your OK | yes |
 
 ## Rules the skill follows
 

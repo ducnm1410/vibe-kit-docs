@@ -4,6 +4,11 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-23
+
+### Fixed
+- `/vibe-kit:docs refactor docs` checks docs against the current code, not against the old doc. It lists routes, tables, commands and jobs from the code, fixes what is wrong, adds what is missing, and reports what the code cannot confirm.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added

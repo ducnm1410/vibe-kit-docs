@@ -193,7 +193,7 @@ Use when an instruction file is too long or noisy. Full procedure: [`rules/refac
 5. **Flag for deletion** — table of redundant / vague / obvious / default-behaviour / outdated lines; delete after the user's OK.
 6. **Verify** — links, `paths:` globs, nothing lost, project-declared conventions intact. `--dry-run` previews only.
 
-**`refactor docs [path]`** slims a `docs/` tree that has grown long or mixed: a keep / move / delete table for the user to approve, then one doc at a time. Procedure: [`rules/refactor.md`](./rules/refactor.md) §6.
+**`refactor docs [path]`** slims a `docs/` tree that has grown long or mixed: a keep / fix / move / delete table, checked against the current code, for the user to approve, then one doc at a time. Procedure: [`rules/refactor.md`](./rules/refactor.md) §6.
 
 ---
 
@@ -297,8 +297,9 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
 - [ ] Contradictions resolved by the user (or listed as open).
 - [ ] Split-out rule files live in `.claude/rules/` (with `paths:` when scoped), never bare `.claude/<topic>.md`.
 - [ ] Deletions approved; links, `@imports`, and `paths:` globs verified.
-- [ ] `refactor docs`: every route, table, command, and limit in the old doc is
-      in the new one, or in the approved move / delete list.
+- [ ] `refactor docs`: every route, table, command, and job **in the code** is in
+      the new doc (counts match); every kept fact was checked in the code; what
+      the code cannot confirm is listed for the user.
 
 ### `audit`
 
