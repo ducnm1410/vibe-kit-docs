@@ -238,7 +238,8 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
   const warnings = [];
   const norm = files.map((f) => f.replace(/\\/g, '/').replace(/^\.\//, ''));
   const changed = new Set(norm);
-  const isCode = (f) => matchAny(f, cfg.code) && !matchAny(f, cfg.ignore) && !matchAny(f, cfg.docs) && f !== CONFIG_FILE;
+  const page = cfg.flows?.page ? path.posix.normalize(String(cfg.flows.page)) : null; // built from the flow docs: neither code nor a dated doc
+  const isCode = (f) => f !== page && matchAny(f, cfg.code) && !matchAny(f, cfg.ignore) && !matchAny(f, cfg.docs) && f !== CONFIG_FILE;
   const codeChanged = norm.filter(isCode);
   const docsChanged = norm.filter((f) => matchAny(f, cfg.docs));
 
@@ -270,7 +271,7 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
     const abs = path.join(root, f);
     if (!fs.existsSync(abs) || !/\.(md|mdx|html)$/i.test(f)) continue;
     const text = fs.readFileSync(abs, 'utf8');
-    if (stamp && f !== cfg.flows?.page && (!cfg.stamp.files || matchAny(f, cfg.stamp.files))) {
+    if (stamp && f !== page && (!cfg.stamp.files || matchAny(f, cfg.stamp.files))) {
       const m = text.match(stamp);
       if (m && m[1]) {
         const found = parseStampDate(m[1], cfg.stamp.format || 'auto');
@@ -299,7 +300,6 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
   }
 
   // 5. the page built from the flow docs
-  const page = cfg.flows?.page;
   const flowsDir = String(cfg.flows?.dir || 'docs/flows').replace(/^\.\//, '').replace(/\/+$/, '');
   if (page && norm.some((f) => f === page || (f.startsWith(flowsDir + '/') && /\.mdx?$/i.test(f)))) {
     let built = null;

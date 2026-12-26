@@ -74,6 +74,15 @@ test('gate: warns when the page is behind; the page needs no date line', async (
   assert.equal(r.warnings.filter((w) => w.kind === 'page').length, 1);
 });
 
+test('gate: the page is never code, and "./" in its path changes nothing', async () => {
+  const d = site(FILES);
+  const cfg = { code: ['**/*'], docs: ['**/*.md'], ignore: [], always: ['CHANGELOG.md'], rules: [], flows: { page: './docs/flows/index.html' }, stamp: { pattern: 'Last updated: (\\d{4}-\\d{2}-\\d{2})' } };
+  assert.equal((await writePage(d, cfg)).page, 'docs/flows/index.html');
+  const r = runGate({ root: d, cfg, files: ['docs/flows/index.html'], now: '2030-01-01' });
+  assert.deepEqual([r.problems, r.warnings], [[], []]);
+  assert.equal(runGate({ root: d, cfg: { ...cfg, docs: ['docs/**'] }, files: ['docs/flows/index.html'], now: '2030-01-01' }).ok, true);
+});
+
 test('CLI: builds, --check tells whether the page is current', () => {
   const d = site(FILES);
   const run = (...a) => spawnSync(process.execPath, [CLI, d, ...a], { encoding: 'utf8' });
