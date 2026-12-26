@@ -6,12 +6,12 @@
 | Hook | Event | File | What it does | Timeout |
 |---|---|---|---|---|
 | Rules reminder | `SessionStart` | `hooks/session-start.mjs` | Puts into context: docs rules, handoff, flows, the code-map query command, how many docs lag uncommitted code | 15 s |
-| Record edits | `PostToolUse` (Edit · Write · MultiEdit · NotebookEdit · Bash · PowerShell) | `hooks/track-edit.mjs` | Notes each file Claude edited, also through a shell command; for a doc, also checks the new text; for a flow doc, asks for a recap | 10 s |
+| Record edits | `PostToolUse` (Edit · Write · MultiEdit · NotebookEdit · Bash · PowerShell) | `hooks/track-edit.mjs` | Notes each file Claude edited, also through a shell command; for a doc, also checks the new text; for a flow doc, asks for a recap and rebuilds the HTML page | 10 s |
 | Block ending | `Stop` | `hooks/stop-gate.mjs` | Runs the gate on exactly the files this session edited; on failure returns `decision: block` with the list of docs to fix; also asks about [flows](#flow-docs) | 30 s |
 
 ## The check on new doc text
 
-When Claude writes to a doc, the edit hook tells it at once if the new text is too long or puts history in a current-state doc. It judges only the lines just written, and never blocks. Turn it off with `"shape": false` in `.docs-kit.json`.
+When Claude writes to a doc, the edit hook tells it at once if the new text has an overlong line or cell or puts history in a current-state doc. It judges only the lines just written, and never blocks. Turn it off with `"shape": false` in `.docs-kit.json`.
 
 ## Flow docs
 
@@ -21,6 +21,7 @@ On when `.docs-kit.json` has [`flows`](configuration.md#flows). Code: `hooks/flo
 |---|---|
 | Session start | Lists the flows, and tells the agent to answer "how does X work" from them |
 | Claude writes `docs/flows/<name>.md` | Asks it to tell you how the flow works now; once per file per turn |
+| Claude writes any file in `docs/flows/`, `flows.page` set | Rebuilds the [HTML page](docs-kit.md#the-page-people-read); speaks up only when a diagram could not be drawn |
 | Claude finishes after editing a flow's code, flow doc untouched | Asks once whether the flow changed |
 | Claude finishes after creating a file that matches `flows.entry`, no flow doc written | Asks once whether it needs one |
 

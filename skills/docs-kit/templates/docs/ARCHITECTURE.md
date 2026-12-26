@@ -20,6 +20,16 @@ flowchart LR
 
 **Boundaries:** {{e.g. the client never imports server code; guarded by test X}}
 
+## Where to change what
+
+| To change | Start in |
+|---|---|
+| {{A thing people often ask for: a screen, a request, a table, a job}} | `{{directory or file}}` |
+
+## Always true
+
+- {{A rule every change must keep, e.g. a number that could not be read is `null`, never 0}}
+
 ## Permissions
 
 | Layer | Checked in | Rule |
@@ -27,7 +37,9 @@ flowchart LR
 | {{Sign-in}} | `{{file}}` | {{…}} |
 | {{Per-object access}} | `{{file}}` | {{…}} |
 
-## Main flows
+## Flows across modules
+
+<!-- Only flows that cross several modules. One inside a single module: that module's own doc, if it has one. What the user sees: docs/flows/. -->
 
 ### {{Flow name}}
 

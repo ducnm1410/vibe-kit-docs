@@ -1,21 +1,22 @@
 // Flow docs (docs/flows/<name>.md: how one feature works, told from the user's side). On only in repos whose
 // .docs-kit.json has `flows`: { "dir": "docs/flows", "entry": [globs of screens, routes, jobs, webhooks] }; "stop": "block" | "warn" overrides hooks.stop
-// for the flow questions only.
+// for the flow questions only; "page": "docs/flows/index.html" keeps an HTML page of the flows for people to read.
 // The code behind a flow is an ordinary rule whose doc is that flow's file, usually "level": "warn": the git gate then
 // only reminds, and the Stop hook asks Claude once per turn whether the flow changed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { sessionLog, baselinePath } from './lib.mjs';
+import { pathToFileURL } from 'node:url';
+import { sessionLog, baselinePath, pluginPath } from './lib.mjs';
 
-/** { dir, entry, stop, isDoc } or null when the repo does not use flow docs. */
+/** { dir, entry, stop, page, isDoc } or null when the repo does not use flow docs. */
 export function flowSettings(cfg) {
   if (!cfg?.flows) return null;
   const dir = String(cfg.flows.dir || 'docs/flows').replace(/^\.\//, '').replace(/\/+$/, '');
   // README.md is the index and _TEMPLATE.md the template: neither describes a flow
   const isDoc = (f) => f.startsWith(dir + '/') && /\.mdx?$/i.test(f) && !/(^|\/)(_[^/]*|README\.mdx?)$/i.test(f);
-  return { dir, entry: cfg.flows.entry || [], stop: cfg.flows.stop || cfg.hooks?.stop || 'block', isDoc };
+  return { dir, entry: cfg.flows.entry || [], stop: cfg.flows.stop || cfg.hooks?.stop || 'block', page: cfg.flows.page || null, isDoc };
 }
 
 export const isFlowRule = (flows, rule) => !!flows && (rule.docs || []).some(flows.isDoc);
@@ -92,5 +93,15 @@ export function recapNote(sessionId, flows, doc) {
   const state = readState(sessionId);
   if (state.recapped.includes(doc)) return null;
   writeState(sessionId, { ...state, recapped: [...state.recapped, doc] });
-  return `[vibe-kit] ${doc} is a flow doc. Check its steps, times and limits against the code. In your final message, tell the user how the flow works now, ${RECAP}. If you changed an existing flow, say what is different. Link the file.`;
+  return `[vibe-kit] ${doc} is a flow doc. Check its steps, times and limits against the code. In your final message, tell the user how the flow works now, ${RECAP}. If you changed an existing flow, say what is different. Link the file${flows.page ? ` and ${flows.page} (the page people read; it was rebuilt just now, never edit it)` : ''}.`;
+}
+
+/** Rebuild the HTML page after a write to a flow doc or their index. Returns a note when something needs looking at. */
+export async function refreshPage(root, cfg, flows, doc) {
+  if (!flows?.page || !doc.startsWith(flows.dir + '/') || !/\.mdx?$/i.test(doc) || /(^|\/)_[^/]*$/.test(doc)) return null;
+  try {
+    const { writePage } = await import(pathToFileURL(pluginPath('skills/docs-kit/scripts/build-flows.mjs')).href);
+    const mine = (await writePage(root, cfg)).warnings.filter((w) => w.startsWith(`${doc}:`));
+    return mine.length ? `[vibe-kit] ${flows.page}: ${mine.join('; ')}. Fix the Mermaid syntax, or draw it as a flowchart.` : null;
+  } catch (e) { return `[vibe-kit] ${flows.page} was not rebuilt: ${e.message}`; }
 }

@@ -29,7 +29,7 @@ export async function sessionContext(cwd, { agent = 'claude' } = {}) {
       out.push('- a changed flow ⇒ edit its Mermaid diagram in place; a new main flow ⇒ add a diagram (not prose alone)');
       if (flows) {
         const names = listFlows(root, flows).map((f) => f.slice(flows.dir.length + 1).replace(/\.mdx?$/i, ''));
-        out.push(`- how a feature works for its users is in ${flows.dir}/<name>.md${names.length ? ` (${names.slice(0, 20).join(', ')}${names.length > 20 ? `, +${names.length - 20}` : ''})` : ' (none yet)'}. Asked how one works ⇒ read its file, check it against the code, answer from the user's side, fix the file if it is wrong. Built a feature with several steps, or changed how one works ⇒ write or update its file and tell the user the steps`);
+        out.push(`- how a feature works for its users is in ${flows.dir}/<name>.md${names.length ? ` (${names.slice(0, 20).join(', ')}${names.length > 20 ? `, +${names.length - 20}` : ''})` : ' (none yet)'}. Asked how one works ⇒ read its file, check it against the code, answer from the user's side, fix the file if it is wrong.${flows.page ? ` People read them as ${flows.page}, which is rebuilt from the .md files by itself: never edit it, and point the user to it.` : ''} Built a feature with several steps, or changed how one works ⇒ write or update its file and tell the user the steps`);
       }
       if (cfg.language) out.push(`Docs language: ${cfg.language} (write and update docs in this language).`);
       if (cfg.handoff) out.push(`Session handoff: read ${cfg.handoff} before starting.`);

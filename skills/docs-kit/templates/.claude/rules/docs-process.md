@@ -33,7 +33,7 @@ Content that belongs to another file goes there; link to it.
 - `.docs-kit.json` → `rules` says which doc follows which code. New code directory ⇒ add a rule in the same commit.
 - **Replace, don't append.** Rewrite or delete the lines the change made false. Add a line only for something new a reader has to know.
 - **Current-state docs carry no history:** no dates, task ids, commits, or "was X, now Y". That is for the CHANGELOG and DECISIONS.
-- **Complete but short.** Every route / table / command / job has its row; a table cell is a phrase (≤ 200 characters), a line ≤ 500.
+- **Complete before short.** Never drop a module, route, permission, limit or failure mode to save space. Every one has its row; a table cell is a phrase (≤ 200 characters), a line ≤ 500.
 - The `> Last updated: YYYY-MM-DD` line holds only the date. Nothing in the doc became false ⇒ change only that date.
 - `grep -rn "<keyword>" docs *.md` for other places that mention what you changed. Numbers are re-measured, not copied.
 - Changed flow ⇒ edit its Mermaid diagram in place. New main flow with ≥ 3 steps ⇒ add a diagram. Keep each ≈ 5–15 nodes; split rather than grow.
@@ -43,6 +43,7 @@ Content that belongs to another file goes there; link to it.
 - One file per feature with several steps and AI, a background job, an approval or several states. Not for plain create / read / update / delete.
 - Written from the user's side, in the words on screen, checked against the code. No function names.
 - New flow ⇒ copy `_TEMPLATE.md`, add a row to `docs/flows/README.md` and a `flow-<name>` rule (`"level": "warn"`) to `.docs-kit.json`.
+- `docs/flows/index.html` is the page people read. It is rebuilt from the `.md` files; never edit it. Merge conflict in it ⇒ take either side and rebuild (`/vibe-kit:docs-kit page`).
 - After writing or changing one, tell the user how the flow works now.
 - Asked how a feature works ⇒ read its file, check it against the code, answer, fix the file if it is wrong.
 

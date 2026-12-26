@@ -30,6 +30,7 @@ Slanted boxes are things you do. Everything else runs by itself.
 |---|---|---|
 | Give Claude the docs rules | Hook | A session starts |
 | Point out history or overlong text in a doc | Hook | Right after Claude writes it |
+| Rebuild the page people read (`docs/flows/index.html`) | Hook | Right after Claude writes a file in `docs/flows/` |
 | Ask for a recap of a flow | Hook | Right after Claude writes a file in `docs/flows/` |
 | Tell you how the flow works now | Claude | In its last message of that turn |
 | Stop Claude when docs are behind | Hook | Claude tries to finish; once per turn |

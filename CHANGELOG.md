@@ -4,6 +4,19 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+- **The features as a page people can read: `docs/flows/index.html`.** One file built from the flow docs, with a list of features, search and drawn diagrams; the steps a person does stand out. It opens in any browser without a network.
+- The `.md` files stay the source: Claude Code rebuilds the page after each write, `/vibe-kit:docs-kit page` does it anywhere else, and the gate warns when it is behind. Existing repos: run that command once; it adds `flows.page` to `.docs-kit.json` and refreshes the gate.
+- ARCHITECTURE template: "Where to change what" and "Always true". API template: a request / response example, and a link instead of tables when the repo has an OpenAPI file.
+- `shape.longOk`: docs that are long for a good reason and should not be marked again.
+
+### Changed
+- **No maximum length for docs.** A bigger codebase gets another level of files (an overview plus complex modules, API by route group), not a cut-down one, and nothing is dropped to save space. The 500-line mark now asks you to move or cut first and split last, skips API, DATA_MODEL and COMMANDS, and still never blocks.
+- ARCHITECTURE holds only flows that cross modules. The API template no longer counts routes, because the count goes stale.
+- `docs-kit adopt` reports long or mixed docs with a proposal and rewrites them only after a yes.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

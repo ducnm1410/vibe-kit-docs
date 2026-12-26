@@ -11,6 +11,7 @@
 | `init` | The repo has no doc set yet | Full doc set for the tier + `.docs-kit.json` + gate |
 | `adopt` | The repo already has docs (≥ 5 files in `docs/` or a CLAUDE.md) | Adds only the missing docs and the gate; maps existing docs (even under other names, e.g. `API_ARCHITECTURE.md`) into `.docs-kit.json` |
 | `check` | Asking whether docs have drifted | Runs the gate; on failure, fixes the exact doc it points to |
+| `page` | The flow docs should be read by people who don't open `.md` files | Builds [one HTML page](#the-page-people-read) from them |
 | `install-gate` | Only the gate is needed | Copies `scripts/docs-gate.mjs`, installs the git hook (pre-push by default) in the shared `.git/hooks`, CI if `--ci` |
 | `tune` | The gate blocks wrongly or misses things | Adjusts `rules` in `.docs-kit.json`, retests with real files |
 
@@ -27,11 +28,21 @@
 
 ## Rules the skill always follows
 
-- It never overwrites existing docs; the repo's own rules win over the kit's templates.
+- It never overwrites existing docs; the repo's own rules win over the kit's templates. Long or mixed docs are reported with a proposal, and rewritten only when you say yes.
 - Docs are written in English by default. Set `"language"` in `.docs-kit.json` (for example `"vi"`) to write them in another language; if the repo's existing docs already use another language, the skills follow that.
-- Each doc holds only its own kind of content and stays short ([doc-set.md](doc-set.md)).
+- Each doc holds only its own kind of content; a bigger codebase gets another level of files, not a fuller one ([doc-set.md](doc-set.md)).
 - Numbers (route count, table count) are counted with a command before being written.
 - Every doc in `docs/` has the line `> Last updated: YYYY-MM-DD`.
+
+## The page people read
+
+`docs/flows/index.html` shows the flow docs as one page: a list of features, search, drawn diagrams with the steps a person does in color. It is a single file that opens in any browser, on a phone too, without a network.
+
+- **The `.md` files stay the source.** Never edit the page. In Claude Code it is rebuilt each time a flow doc is written, when `.docs-kit.json` has [`flows.page`](configuration.md#flows).
+- **Anywhere else** (another agent, an edit by hand, a merge conflict in the page): run `/vibe-kit:docs-kit page`, or `node <plugin>/skills/docs-kit/scripts/build-flows.mjs <repo>`. The gate warns when the page is older than its source.
+- **It is committed.** The same source always gives the same bytes, so it changes only when a flow does. Don't want it in git? Add it to `.gitignore`.
+- **Diagrams:** Mermaid flowcharts are drawn. Other kinds (sequence, state, ER) and syntax it does not know show as text, and the build says so.
+- GitHub shows an HTML file as code. Open the local file, or host it where your team can reach it. It holds everything the flow docs say, so treat it like them.
 
 ## Examples
 
@@ -39,5 +50,6 @@
 /vibe-kit:docs-kit init --tier medium
 /vibe-kit:docs-kit adopt --ci
 /vibe-kit:docs-kit check
+/vibe-kit:docs-kit page
 /vibe-kit:docs-kit tune   # "the gate blocks me even when I only changed a button color"
 ```

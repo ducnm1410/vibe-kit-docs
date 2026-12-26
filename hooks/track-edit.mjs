@@ -2,12 +2,12 @@
 // this session's work and is not confused by files other parallel sessions are editing.
 // When the file is a doc of a repo with .docs-kit.json, also check the text just written (docs-gate.mjs lintShape) and
 // tell Claude, as a note that never blocks, when it is too long or puts history into a current-state doc. When it is a
-// flow doc, also ask for a recap to the user (flows.mjs).
+// flow doc, also ask for a recap to the user and rebuild the HTML page of the flows (flows.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readInput, sessionLog, repoRoot, relToRoot, gateModule, docGlobs, shellWrites } from './lib.mjs';
-import { flowSettings, recapNote } from './flows.mjs';
+import { flowSettings, recapNote, refreshPage } from './flows.mjs';
 
 const input = await readInput();
 const p = input?.tool_input?.file_path || input?.tool_input?.notebook_path;
@@ -46,13 +46,14 @@ async function docNote({ cwd, session_id: sessionId, tool_input: t, tool_respons
     const edits = Array.isArray(t.edits) ? t.edits : [t];
     found = edits.flatMap((e) => lintShape(doc, String(e.new_string ?? ''), cfg, { old: String(e.old_string ?? '') }));
   }
-  const recap = recapNote(sessionId, flowSettings(cfg), doc);
-  if (!found.length) return recap;
+  const flows = flowSettings(cfg);
+  const notes = [await refreshPage(root, cfg, flows, doc), recapNote(sessionId, flows, doc)].filter(Boolean);
+  if (!found.length) return notes.join('\n') || null;
   // line numbers here count within the edited text, not the file: leave them out
   const what = new Set(found.map((w) => formatShape({ ...w, count: 1 }).replace(`${doc}:${w.line}: `, '')));
   return [`[vibe-kit] The text just written to ${doc} does not fit that doc:`, ...[...what].map((w) => `- ${w}`),
     'Fix what you wrote (leave the rest of the file alone). If a "date" is really a version or a value, ignore this.',
-    ...(recap ? [recap] : [])].join('\n');
+    ...notes].join('\n');
 }
 
 /** What the file held before a Write; undefined for a new file. */

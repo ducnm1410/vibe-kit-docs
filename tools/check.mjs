@@ -3,6 +3,7 @@
 // no broken relative links in any .md · no upstream branding left outside the allowed places.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,6 +67,9 @@ for (const f of files) {
     if (LEGACY_OK.test(ln) && !/legacy|migrat|before the rename|backward compat|old loose copy|replaces the skills|LEGACY_MAP_DIR/i.test(ctx)) problems.push(`${r}:${i + 1}: upstream name "${ln.match(LEGACY_OK)[0]}" outside legacy-compatibility code`);
   });
 }
+
+// 5. our own flows page matches its source
+if (spawnSync(process.execPath, [path.join(ROOT, 'skills/docs-kit/scripts/build-flows.mjs'), ROOT, '--check']).status !== 0) problems.push('docs/flows/index.html is behind docs/flows/*.md: run node skills/docs-kit/scripts/build-flows.mjs .');
 
 if (problems.length) {
   console.log(`✗ vibe-kit check: ${problems.length} problem(s)`);

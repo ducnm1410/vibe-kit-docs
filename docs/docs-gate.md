@@ -1,6 +1,6 @@
 # The docs gate: `docs-gate.mjs`
 
-> Last updated: 2026-12-23
+> Last updated: 2026-12-26
 > One Node file, no libraries to install. It lives at `skills/docs-kit/scripts/docs-gate.mjs` in the plugin; `install-gate` copies it to each repo's `scripts/docs-gate.mjs` so the git hook and CI can run without the plugin.
 
 ## What it checks
@@ -11,7 +11,8 @@
 | 2 | `always` | Some code file changed but an `always` file (e.g. CHANGELOG) did not | blocks |
 | 3 | `stamp` | A just-edited doc has a last-updated line with a date other than today and other than the day the file was last written (so a session past midnight keeps yesterday's dates) | blocks |
 | 4 | links | A relative link in a just-edited `.md` points to a file that does not exist | warns |
-| 5 | shape | A just-edited doc puts history in a current-state doc, a paragraph in a table cell, notes on the date line, or runs too long | warns |
+| 5 | shape | A just-edited doc puts history in a current-state doc, a paragraph in a table cell, notes on the date line, or is long enough to look at again | warns |
+| 6 | page | A flow doc changed but the [HTML page](docs-kit.md#the-page-people-read) (`flows.page`) was not rebuilt | warns |
 
 A rule with `"level": "warn"` reminds instead of blocking.
 
@@ -51,7 +52,9 @@ Use it for changes that really do not affect behavior. The reason is printed to 
 | Notes after the date on the date line | 80 characters, no second date | all docs |
 | Long table cell | 200 characters | all docs |
 | Long line | 500 characters | all docs |
-| Long file | 500 lines | current-state docs |
+| Long file: look again | 500 lines | current-state docs, except lookup docs (API, DATA_MODEL, COMMANDS) |
+
+The file length is a mark, not a maximum: move what another doc owns, cut what only retells the code, and if the rest belongs there, keep it and add the file to `shape.longOk`.
 
 Logs and plans (CHANGELOG, DECISIONS, HANDOFF, DATABASE_CHANGES, plans, specs, ADRs) and agent files (CLAUDE.md, AGENTS.md) may carry dates. Code blocks, Mermaid, and link targets are not judged.
 The check looks at form, not wording, so it works in any language; it can mistake a value for a date. Tune it with [`shape`](configuration.md#fields). To clean up docs that already fail, run `/vibe-kit:docs refactor docs`.
