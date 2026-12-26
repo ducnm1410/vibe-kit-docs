@@ -350,3 +350,21 @@ test('flows.stop: "block" asks even where the gate itself only warns', () => {
   w.edit('api/topics/sort.ts');
   assert.equal(w.stop(), '');
 });
+
+test('flows.page: writing a flow doc or the index rebuilds the HTML page and says where it is; nothing without the field', () => {
+  const cfg = { ...FLOW_CFG, flows: { ...FLOW_CFG.flows, page: 'docs/flows/index.html' } };
+  const { d, start, edit } = flowRepo(cfg);
+  const page = path.join(d, 'docs/flows/index.html');
+  assert.match(start, /docs\/flows\/index\.html/);
+  edit('api/topics/sort.ts');
+  assert.ok(!fs.existsSync(page));
+  assert.match(edit('docs/flows/topics.md', '# Topics\n\nYou add one.\n'), /recap|now, in the language[\s\S]*index\.html/);
+  assert.match(fs.readFileSync(page, 'utf8'), /<h1>Topics<\/h1>/);
+  edit('docs/flows/README.md', '# All of it\n');
+  assert.match(fs.readFileSync(page, 'utf8'), /<title>All of it<\/title>/);
+  assert.match(edit('docs/flows/topics.md', '# Topics\n\n```mermaid\nflowchart TD\n  A["x --> B\n```\n'), /shown as text/);
+
+  const other = flowRepo();
+  other.edit('docs/flows/topics.md', '# Topics\n');
+  assert.ok(!fs.existsSync(path.join(other.d, 'docs/flows/index.html')));
+});

@@ -20,7 +20,7 @@
     { "id": "arch", "code": ["src/**"], "ignore": ["src/components/ui/**"], "docs": ["docs/ARCHITECTURE.md"], "level": "warn" },
     { "id": "flow-export", "code": ["src/pages/export/**", "api/routes/export.ts"], "docs": ["docs/flows/export.md"], "level": "warn" }
   ],
-  "flows": { "dir": "docs/flows", "entry": ["src/pages/**", "api/routes/**"] },
+  "flows": { "dir": "docs/flows", "page": "docs/flows/index.html", "entry": ["src/pages/**", "api/routes/**"] },
   "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**"] },
   "gitHook": "pre-push",
   "checkLinks": true,
@@ -62,6 +62,7 @@
 ### Flows
 
 - `flows.dir`: where flow docs live (default `docs/flows`). `README.md` and files starting with `_` are not flows.
+- `flows.page`: the [HTML page](docs-kit.md#the-page-people-read) built from the flow docs, usually `docs/flows/index.html`. The Claude Code hooks keep it current, and the gate warns when it is behind. Without this field no page is built automatically.
 - `flows.entry`: globs of files where a feature starts (screens, routes, jobs, webhooks). A new file there without a flow doc makes the Stop hook ask once.
 - Each flow has its own rule: its code ⇒ its file, with `"level": "warn"`. The git gate only reminds; the Stop hook asks Claude once per turn. Do not add a flow file to another rule's `docs`, because one changed doc is enough to pass a rule.
 - `flows.stop`: `block`, `warn` or `off` for the flow questions only; default: same as `hooks.stop`. `hooks.stop: "off"` turns off both.
@@ -76,7 +77,7 @@ A just-edited doc fails when its date is neither today nor the day the file was 
 
 ### Shape
 
-An object changes the limits: `maxLine` (500), `maxCell` (200), `maxLines` (500), `logs` (globs of docs that may carry dates), `ignore` (globs not checked). A list you give replaces the default list. What each check means: [docs-gate.md](docs-gate.md#shape-short-docs-each-with-its-own-content).
+An object changes the limits: `maxLine` (500), `maxCell` (200), `maxLines` (500, `false` for no mark), `longOk` (docs that are long for a good reason), `reference` (lookup docs whose length is never marked), `logs` (globs of docs that may carry dates), `ignore` (globs not checked). A list you give replaces the default list. What each check means: [docs-gate.md](docs-gate.md#shape-short-docs-each-with-its-own-content).
 
 ## Glob
 

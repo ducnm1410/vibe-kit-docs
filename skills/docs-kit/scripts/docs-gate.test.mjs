@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 const spawnSyncNode = (args) => spawnSync('node', args, { encoding: 'utf8', env: { ...process.env, DOCS_SKIP: '' } });
-import { globToRegExp, matchAny, runGate, loadConfig, formatReport, lintShape } from './docs-gate.mjs';
+import { globToRegExp, matchAny, runGate, loadConfig, formatReport, lintShape, formatShape } from './docs-gate.mjs';
 
 const GATE = fileURLToPath(new URL('./docs-gate.mjs', import.meta.url));
 
@@ -224,6 +224,16 @@ test('shape: file length counts for current-state docs only', () => {
   const long = 'x\n'.repeat(501);
   assert.deepEqual(kinds(lintShape('docs/ARCHITECTURE.md', long, cfg)), ['long-file']);
   assert.deepEqual(lintShape('CHANGELOG.md', long, cfg), []);
+});
+
+test('shape: the length mark skips lookup docs and docs listed as fine; it asks to move and cut before splitting', () => {
+  const long = 'x\n'.repeat(501);
+  for (const f of ['docs/API.md', 'docs/API_ARCHITECTURE.md', 'docs/api/billing.md', 'docs/DATA_MODEL.md', 'docs/COMMANDS.md']) assert.deepEqual(lintShape(f, long, cfg), [], f);
+  assert.deepEqual(kinds(lintShape('docs/API.md', long + 'word '.repeat(140), cfg)), ['long-line']); // the rest still counts
+  const at = (shape) => kinds(lintShape('docs/RUNBOOK.md', long, { ...cfg, shape }));
+  assert.deepEqual([at({}), at({ longOk: ['docs/RUNBOOK.md'] }), at({ maxLines: false })], [['long-file'], [], []]);
+  const text = formatShape(lintShape('docs/RUNBOOK.md', long, cfg)[0]);
+  assert.ok(text.indexOf('move') < text.indexOf('cut') && text.indexOf('cut') < text.indexOf('longOk') && text.indexOf('longOk') < text.indexOf('Split'));
 });
 
 test('shape: with the old text given, only the lines just written are judged', () => {

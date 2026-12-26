@@ -6,9 +6,10 @@
   "rules": [
     { "id": "gate", "code": ["skills/docs-kit/scripts/docs-gate.mjs"], "docs": ["docs/docs-gate.md", "docs/configuration.md"], "level": "warn" },
     { "id": "hooks", "code": ["hooks/**"], "docs": ["docs/hooks.md"], "level": "warn" },
-    { "id": "flow-docs-follow-code", "code": ["hooks/**", "skills/docs-kit/scripts/docs-gate.mjs"], "docs": ["docs/flows/docs-follow-code.md"], "level": "warn" }
+    { "id": "flow-docs-follow-code", "code": ["hooks/**", "skills/docs-kit/scripts/docs-gate.mjs"], "docs": ["docs/flows/docs-follow-code.md"], "level": "warn" },
+    { "id": "flow-page", "code": ["skills/docs-kit/scripts/build-flows.mjs", "skills/docs-kit/scripts/lib/**"], "docs": ["docs/docs-kit.md"], "level": "warn" }
   ],
-  "flows": { "dir": "docs/flows", "entry": ["hooks/*.mjs", "skills/*/scripts/*.mjs"] },
+  "flows": { "dir": "docs/flows", "page": "docs/flows/index.html", "entry": ["hooks/*.mjs", "skills/*/scripts/*.mjs"] },
   "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "files": ["docs/**"] },
   "gitHook": "off"
 }

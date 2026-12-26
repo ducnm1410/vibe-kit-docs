@@ -29,6 +29,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 import { fileURLToPath } from 'node:url';
 export const CONFIG_FILE = '.docs-kit.json';
@@ -153,7 +154,10 @@ const stampZone = (cfg) => cfg?.stamp?.timeZone || process.env.DOCS_TZ || undefi
 const SHAPE = {
   maxLine: 500, // characters in one line of text (about four sentences)
   maxCell: 200, // characters in one table cell
-  maxLines: 500, // lines in a current-state doc
+  maxLines: 500, // lines in a current-state doc: a mark to look again, not a maximum. false turns it off
+  longOk: [], // docs somebody looked at and found long for a good reason
+  // looked things up in, not read through: they grow with the number of routes, tables and commands
+  reference: ['**/{*API*,api,api-*,*DATA_MODEL*,data-model,*COMMANDS*,commands}.md', '**/{api,data-model}/**'],
   // Docs that are meant to carry dates: logs, plans, specs, and the handoff block of the agent files.
   logs: ['**/{CHANGELOG,Changelog,changelog,HISTORY,RELEASES}*.md', '**/{*DECISIONS*,*decisions*,adr-*,ADR-*}.md', '**/{adr,ADR,decisions,specs,plans,archive}/**',
     '**/{*DATABASE_CHANGES*,*HANDOFF*,*handoff*,*PLAN*,*plan}.md', '**/{CLAUDE,AGENTS,GEMINI}.md'],
@@ -201,7 +205,7 @@ export function lintShape(doc, text, cfg = {}, { old } = {}) {
     } else if (line.length > o.maxLine) add('long-line', i + 1, o.maxLine);
     if (!isLog && (COMMIT.test(line) || ((t) => hasDate(t) || COUNT_CHANGE.test(t))(line.replace(/`[^`]*`/g, '``')))) add('history', i + 1);
   });
-  if (!isLog && !before && all.length > o.maxLines) add('long-file', o.maxLines + 1, o.maxLines);
+  if (!isLog && !before && o.maxLines && all.length > o.maxLines && !matchAny(doc, [...o.reference, ...o.longOk])) add('long-file', o.maxLines + 1, o.maxLines);
   return [...found.values()];
 }
 
@@ -210,12 +214,23 @@ const SHAPE_TEXT = {
   'stamp-notes': () => 'the date line carries notes — keep only the date',
   'long-cell': (w) => `table cell over ${w.limit} characters — a cell is a phrase; move the detail below the table, or drop it`,
   'long-line': (w) => `line over ${w.limit} characters — cut it, or split it into short points`,
-  'long-file': (w) => `over ${w.limit} lines — cut what the code already says, or split it by topic`,
+  'long-file': (w) => `over ${w.limit} lines — move what another doc owns, cut what only retells the code. All of it belongs here ⇒ keep it and list the file in shape.longOk. Split only parts that different people read`,
 };
 export function formatShape(w) {
   const more = w.count > 1 ? ` (${w.count} lines: ${w.lines.join(', ')}${w.count > w.lines.length ? ', …' : ''})` : '';
   return `${w.doc}:${w.line}: ${SHAPE_TEXT[w.kind](w)}${more}`;
 }
+
+// ---------- flows page ----------
+/** Fingerprint of the flow docs a page is built from (build-flows.mjs); line endings do not count. */
+export function flowsHash(root, dir = 'docs/flows') {
+  const h = createHash('sha1');
+  let files = [];
+  try { files = fs.readdirSync(path.join(root, dir), { recursive: true }).map((f) => String(f).split(path.sep).join('/')); } catch { /* no flows yet */ }
+  for (const f of files.filter((x) => /\.mdx?$/i.test(x) && !/(^|\/)_/.test(x)).sort()) h.update(`${f}\n${fs.readFileSync(path.join(root, dir, f), 'utf8').replace(/\r\n?/g, '\n')}\0`);
+  return h.digest('hex');
+}
+export const pageHash = (html) => html.match(/<meta name="flows-source" content="([0-9a-f]{40})">/)?.[1] || null;
 
 // ---------- checks ----------
 export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cfg)) }) {
@@ -255,7 +270,7 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
     const abs = path.join(root, f);
     if (!fs.existsSync(abs) || !/\.(md|mdx|html)$/i.test(f)) continue;
     const text = fs.readFileSync(abs, 'utf8');
-    if (stamp && (!cfg.stamp.files || matchAny(f, cfg.stamp.files))) {
+    if (stamp && f !== cfg.flows?.page && (!cfg.stamp.files || matchAny(f, cfg.stamp.files))) {
       const m = text.match(stamp);
       if (m && m[1]) {
         const found = parseStampDate(m[1], cfg.stamp.format || 'auto');
@@ -283,6 +298,15 @@ export function runGate({ root, cfg, files, now = dayIn(new Date(), stampZone(cf
     }
   }
 
+  // 5. the page built from the flow docs
+  const page = cfg.flows?.page;
+  const flowsDir = String(cfg.flows?.dir || 'docs/flows').replace(/^\.\//, '').replace(/\/+$/, '');
+  if (page && norm.some((f) => f === page || (f.startsWith(flowsDir + '/') && /\.mdx?$/i.test(f)))) {
+    let built = null;
+    try { built = pageHash(fs.readFileSync(path.join(root, page), 'utf8')); } catch { /* not built yet */ }
+    if (built !== flowsHash(root, flowsDir)) warnings.push({ kind: 'page', doc: page });
+  }
+
   return { ok: problems.length === 0, problems, warnings, codeChanged: codeChanged.length, docsChanged: docsChanged.length };
 }
 
@@ -306,6 +330,7 @@ export function formatReport(res) {
   for (const w of res.warnings) {
     if (w.shape) out.push(`  ! ${formatShape(w)}`);
     else if (w.kind === 'rule') out.push(`  ! [${w.rule}] changed ${w.code.join(', ')}${w.more ? ` (+${w.more})` : ''} — check ${w.docs.join(' · ')} still holds${w.why ? ` (${w.why})` : ''}`);
+    else if (w.kind === 'page') out.push(`  ! ${w.doc}: missing or older than the flow docs — rebuild it (/vibe-kit:docs-kit page)`);
     else if (w.kind === 'stamp-format') out.push(`  ! ${w.doc}: can't read the date "${w.raw}" — set stamp.format in .docs-kit.json`);
     else out.push(`  ! ${w.doc}: broken link → ${w.target}`);
   }

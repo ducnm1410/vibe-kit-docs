@@ -4,6 +4,8 @@
 
 One file per flow, from the user's side: what runs by itself, what a person has to do, what happens next.
 
+Easier to read as a page: open [index.html](index.html) in a browser. It is built from these files.
+
 | Flow | Answers |
 |---|---|
 | [Docs that follow the code](docs-follow-code.md) | What happens to the docs when code changes, and when am I blocked |

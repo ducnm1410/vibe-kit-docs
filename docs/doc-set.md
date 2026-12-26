@@ -20,8 +20,8 @@
 | File | Answers | Update when | Tier |
 |---|---|---|---|
 | `README.md` | Index of all docs | A doc is added / removed | medium+ |
-| `ARCHITECTURE.md` | **Code** structure: blocks, boundaries, dependencies, permissions, main flows | Blocks are added / split / merged; permissions change | medium+ |
-| `flows/` | How each feature works **for its users**: what is automatic, what they click, limits, wrong assumptions. One file per flow | A step, trigger, limit or button changes; a new flow | medium+ |
+| `ARCHITECTURE.md` | **Code** structure: blocks, boundaries, dependencies, permissions, where to change what, rules that always hold, flows that cross blocks | Blocks are added / split / merged; permissions change | medium+ |
+| `flows/` | How each feature works **for its users**: what is automatic, what they click, limits, wrong assumptions. One file per flow, plus `index.html`, the [page people read](docs-kit.md#the-page-people-read) | A step, trigger, limit or button changes; a new flow | medium+ |
 | `SYSTEM_DESIGN.md` | The system **at runtime**: infrastructure, external services, background jobs, data flows, cache, fault tolerance | Infrastructure, jobs, pipelines or external services change | large (medium if background jobs + backend) |
 | `API.md` | Every request the server accepts: parameters, permissions, responses, errors | A route is added / changed / removed | when there is a backend |
 | `DATA_MODEL.md` | The **current state** of the data: tables, columns, relations, access rights | Tables / columns change | when there is a DB |
@@ -35,12 +35,23 @@
 
 ## What stays out of each file
 
-One fact has one home. The full table (holds, does not hold, size) is in `skills/docs/rules/doc-types.md`; the skills read it before writing. In short:
+One fact has one home. The full table (holds, does not hold, how it grows) is in `skills/docs/rules/doc-types.md`; the skills read it before writing. In short:
 
 - **Current-state docs** (README, ARCHITECTURE, SYSTEM_DESIGN, API, DATA_MODEL, COMMANDS, RUNBOOK) say what is true now: no dates, task ids, or "was X, now Y".
 - **What changed** is one line in the CHANGELOG. **Why** is one row in DECISIONS.
 - **Permissions** are in ARCHITECTURE only; **secrets** in SECURITY only; **environment variables** in README only.
 - **An update replaces** the lines that became false. It does not append.
+
+## How long may a doc be?
+
+As long as the system needs. What stays fixed is the level of detail, so a bigger codebase gets **another level of files**, not a fuller file:
+
+- **Medium:** one ARCHITECTURE, one API.
+- **Large:** ARCHITECTURE becomes an overview, plus one file for each module complex enough to need it; API is split by route group.
+- **Monorepo:** an overview at the root, a doc set per app.
+
+Split where different people read different parts, not to hit a number. A module, route, permission or limit is never dropped to save space.
+The gate marks a file over 500 lines as worth a second look. It never blocks, skips lookup docs (API, DATA_MODEL, COMMANDS), and stays quiet about files in [`shape.longOk`](configuration.md#shape).
 
 ## Pairs that get confused
 

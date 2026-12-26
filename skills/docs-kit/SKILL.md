@@ -1,7 +1,7 @@
 ---
 name: docs-kit
 description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, user-facing feature flows (docs/flows), decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
-argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
+argument-hint: "[init|adopt|check|page|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
 ---
 
 # docs-kit
@@ -15,13 +15,13 @@ One command to give a project a **complete doc set** and to keep **docs from fal
 | `code-map` | Interactive code map — always built (or refreshed) by init / adopt; the source of truth for ARCHITECTURE / API |
 | `diagram` | Polished static diagrams (HTML/SVG/PNG) — only when the user asks for one |
 
-Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs`.
+Scripts (plain `node`, nothing to install): `${CLAUDE_SKILL_DIR}/scripts/detect.mjs` · `install-gate.mjs` · `docs-gate.mjs` · `build-flows.mjs` (draws with the layout engine in the sibling `code-map` skill).
 Templates: `${CLAUDE_SKILL_DIR}/templates/`. In an agent other than Claude Code, `${CLAUDE_SKILL_DIR}` means this skill's folder (the one holding this SKILL.md); the git hook and CI gate work the same there, and `node install.mjs --hooks` in the kit gives the agent the session-start reminder. The plugin's automatic hooks live in `hooks/` at the plugin root (SessionStart · PostToolUse · Stop).
 
 ## Principles (every mode)
 
 1. **Write from the real code.** Every sentence must be checkable in the repo. If you can't verify something, leave `{{TO FILL: …}}` and list it in the final report — never invent. Templates are scaffolding: delete sections that don't apply; don't leave `{{…}}` where you have the answer.
-2. **Never overwrite existing docs.** If a doc exists (even under another name — `detect.mjs` reports `existingAs`), only add the missing sections and keep the repo's voice and structure. The repo's own rules (CLAUDE.md, its docs process) win over the kit's templates.
+2. **Never overwrite existing docs.** If a doc exists (even under another name — `detect.mjs` reports `existingAs`), only add the missing sections and keep the repo's voice and structure. The repo's own rules (CLAUDE.md, its docs process) win over the kit's templates. A long doc, or one that mixes kinds of content, is reported with what would move where; it is rewritten only after the user says yes (`/vibe-kit:docs refactor docs`).
 3. **Language: English by default.** Use `--lang <code>` or the `language` field of an existing `.docs-kit.json` when given; if the repo's existing docs are clearly in another language, match them and record it in `language`. Templates are English — translate them as you fill them when the language isn't `en`. Code, commands and paths stay verbatim.
 4. **Measure, don't copy:** route counts, table counts, file counts — count with a command, then write.
 5. **Ask once, only about the file plan.** Show the file plan (table) and wait for a yes — unless the user already said "just do it". Do **not** ask about technical settings; apply these defaults and list them in the report with how to change each:
@@ -31,7 +31,7 @@ Templates: `${CLAUDE_SKILL_DIR}/templates/`. In an agent other than Claude Code,
    - Link problems found while writing are fixed, not reported as warnings to the user.
    Never commit or push unless asked.
 6. Every doc in `docs/` carries `> Last updated: YYYY-MM-DD` (today), or the equivalent phrase in the configured language (then set `stamp.pattern` to match). Only the date: no notes on that line.
-7. **Each doc holds only its own kind of content, briefly.** Read [`../docs/rules/doc-types.md`](../docs/rules/doc-types.md) before writing any doc: what each file holds, what goes elsewhere, size limits, and "replace, don't append". Pass it to every subagent that writes docs.
+7. **Each doc holds only its own kind of content, briefly.** Read [`../docs/rules/doc-types.md`](../docs/rules/doc-types.md) before writing any doc: what each file holds, what goes elsewhere, how docs grow with the codebase, and "replace, don't append". Pass it to every subagent that writes docs.
 
 ## Choose a mode
 
@@ -40,6 +40,7 @@ Templates: `${CLAUDE_SKILL_DIR}/templates/`. In an agent other than Claude Code,
 | `init` | The repo has no doc set (no CLAUDE.md, or `docs/` is nearly empty) |
 | `adopt` | The repo already has substantial docs — add only what's missing plus the gate, and map existing docs into `.docs-kit.json` |
 | `check` | "Are the docs out of date?" — run the gate, report and fix |
+| `page` | "Show me the features as a page", "nobody reads the .md files": build the HTML page of the flow docs |
 | `install-gate` | Install / update only the gate (script + git hook + CI) |
 | `tune` | The gate blocks wrongly or misses things — adjust `rules` in `.docs-kit.json` |
 
@@ -54,7 +55,7 @@ No argument ⇒ run `detect.mjs`: `.docs-kit.json` exists ⇒ `check`; `existing
 | Tier | Files |
 |---|---|
 | small | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
-| medium | + docs/README · ARCHITECTURE · flows/ (index, template, one file per flow) · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
+| medium | + docs/README · ARCHITECTURE · flows/ (index, template, one file per flow, the HTML page built from them) · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
 | large | + SYSTEM_DESIGN · DATABASE_CHANGES (with a DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY |
 | any tier | + CI workflow, only when the repo already uses GitHub Actions |
 
@@ -78,9 +79,9 @@ Also read the README, manifests, entry points and deploy config. Large repo ⇒ 
 Templates in `templates/` mirror their destination paths. Their headings are the most a doc needs: delete the ones with nothing to say, and add none that `doc-types.md` gives to another file. Links to docs you did not create are removed. Per file:
 - **README** — the first sentence answers "what is it, for whom"; quick start actually runs (commands from the manifest); the env-var table comes from `.env.example` / code reading `process.env`.
 - **CLAUDE.md** — ≤ 200 lines; fill the handoff block with the first session (today: "docs bootstrapped with vibe-kit"); real commands; keep only the docs-map rows for files you created. Existing CLAUDE.md ⇒ add only the missing sections (handoff block, docs workflow, docs map) — don't rewrite it.
-- **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, 1–3 main flows as the modules they pass through.
-- **flows/** — one file per approved flow, following [`../docs/rules/flows.md`](../docs/rules/flows.md): from the user's side, words copied from the screens, every trigger and limit read in the code. Copy `_TEMPLATE.md` into the repo too (translated).
-- **API** — every route, one table row each (the code map lists them; otherwise grep the framework's route definitions); a block only where parameters or errors need explaining. Count and state the total.
+- **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, where to change what, rules that always hold, only the flows that cross modules. Many modules ⇒ an overview plus files for the complex ones (`doc-types.md`, "Size follows the system").
+- **flows/** — one file per approved flow, following [`../docs/rules/flows.md`](../docs/rules/flows.md): from the user's side, words copied from the screens, every trigger and limit read in the code. Copy `_TEMPLATE.md` into the repo too (translated). Then build the page (mode `page`).
+- **API** — every route, one table row each (the code map lists them; otherwise grep the framework's route definitions); a block with an example only where parameters or errors need explaining. Check the row count against the code, but write no route totals: they go stale. The repo has an OpenAPI file ⇒ link it and write only the conventions.
 - **DATA_MODEL / DATABASE_CHANGES** — from migration / schema files; one ledger row per migration, status "unknown whether applied" when you can't verify.
 - **SYSTEM_DESIGN / RUNBOOK** — from deploy config, cron, CI workflows, clients of external services.
 - **COMMANDS** — every script in the manifest; the "Writes?" column comes from the script's code (writes to a DB / calls a write API ⇒ yes).
@@ -93,7 +94,7 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 - `language`: `en` unless decided otherwise in principle 3.
 - `code`: every folder with code that runs. `ignore`: tests, fixtures, generated files.
 - `rules`: each code area ⇒ the doc it must update. At least: routes ⇒ API · migrations ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · core modules ⇒ ARCHITECTURE. Pure UI areas (shared components, styles) usually need NO rule. A broad rule (all of `src/**` ⇒ ARCHITECTURE) gets `"level": "warn"`: it reminds without blocking, because most such changes leave the doc true and a block only breeds filler. Precise rules (routes, migrations, deploy, scripts) block.
-- `flows`: `{ "dir": "docs/flows", "entry": [...] }`, where `entry` globs match where a feature starts (screens, routes, jobs, webhooks), not helpers or shared components. Plus one `flow-<name>` rule per flow file, `"level": "warn"`, its `code` limited to the files that hold that flow's steps, triggers and limits. The Claude Code hooks read both: they ask when a flow's code changed or a new entry point has no flow, and ask for a recap to the user after a flow doc is written. `adopt`: add the field and rules without touching the others. Delete the field in a small repo without flow docs.
+- `flows`: `{ "dir": "docs/flows", "page": "docs/flows/index.html", "entry": [...] }`. `page` is the HTML page people read (the hooks rebuild it when a flow doc changes; leave it out for no page). `entry` globs match where a feature starts (screens, routes, jobs, webhooks), not helpers or shared components. Plus one `flow-<name>` rule per flow file, `"level": "warn"`, its `code` limited to the files that hold that flow's steps, triggers and limits. The Claude Code hooks read both: they ask when a flow's code changed or a new entry point has no flow, and ask for a recap to the user after a flow doc is written. `adopt`: add the field and rules without touching the others. Delete the field in a small repo without flow docs.
 - `always`: `["CHANGELOG.md"]` (drop it if the repo keeps no changelog).
 - `stamp.pattern` matches the date line the repo actually uses (an existing different line ⇒ write a regex for it).
 - `handoff`: where the handoff lives (e.g. `CLAUDE.md (handoff block)`).
@@ -115,13 +116,21 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 ### 8. Verify and report
 
-1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links, and no shape warnings (history in a current-state doc, overlong cells / lines / files, notes on the date line). Fix them; explain any you keep.
+1. `node scripts/docs-gate.mjs --files <every file you created>` — no broken links, and no shape warnings (history in a current-state doc, overlong cells / lines, notes on the date line). Fix them; explain any you keep. A file marked as long is only a reason to look again (`doc-types.md` §3).
 2. `grep -rn "{{" README.md CLAUDE.md docs/ CONTRIBUTING.md SECURITY.md` — every remaining `{{…}}` is something the user really has to supply.
 3. Report: the code map URL (and its high-severity Health items) · file table (created / extended / skipped) · tier · language · defaults applied (Stop hook `block`, git pre-push hook on, CI on/off and why — each with the one-line way to change it) · number of routes / tables / modules documented · the `{{TO FILL}}` items · where the gate is installed · how to turn it off. Suggest a commit (don't commit).
 
 ## check
 
 `node scripts/docs-gate.mjs` (installed repo) or `node ${CLAUDE_SKILL_DIR}/scripts/docs-gate.mjs --root <root>`; for a branch: `--base origin/main`. On failure, for each item read the code diff, find the lines in the named doc that it made false, and replace or delete them; add a line only for something new a reader has to know, never a note about the change (`doc-types.md` §3). If nothing there became false, change only its date line (if the repo has one). Include the Mermaid diagrams: change the flow in the diagram, not just in a new paragraph, and add a diagram for a new main flow (`docs` skill, `rules/drift-detection.md` §4.1). Update the CHANGELOG and the date line, and rerun until it passes. The gate only catches *forgotten* updates; if you suspect docs are *wrong*, suggest `/vibe-kit:docs audit`; if they have grown long and mixed (`--shape` lists them), suggest `/vibe-kit:docs refactor docs`.
+
+## page
+
+`node ${CLAUDE_SKILL_DIR}/scripts/build-flows.mjs <root>` builds one HTML page from the flow docs: a list of features, search and drawn diagrams, in one file that opens in any browser without a network. Give the user its path and offer to open it.
+- `flows.page` missing in `.docs-kit.json` ⇒ add `"page": "docs/flows/index.html"`, so the hooks keep it current, and refresh the repo's gate (`install-gate`): an older copy does not know the page.
+- The page is committed with the docs. The same source always gives the same page; `--check` exits 1 when it is behind.
+- `a diagram is shown as text` ⇒ the page draws flowcharts only: fix the syntax, or redraw it as a flowchart if that loses nothing.
+- No flow docs yet ⇒ say so and offer to write the first ones (`docs` skill, `rules/flows.md`).
 
 ## tune
 

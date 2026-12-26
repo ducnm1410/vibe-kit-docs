@@ -15,7 +15,7 @@
     { "id": "arch", "code": ["{{src/**}}"], "docs": ["docs/ARCHITECTURE.md"], "why": "modules / boundaries / flows changed", "level": "warn", "ignore": ["{{src/components/ui/**}}"] },
     { "id": "flow-{{name}}", "code": ["{{screens, routes and jobs of this flow}}"], "docs": ["docs/flows/{{name}}.md"], "why": "steps, triggers or limits of this flow changed", "level": "warn" }
   ],
-  "flows": { "dir": "docs/flows", "entry": ["{{src/pages/**}}", "{{api/routes/**}}", "{{jobs/**}}"] },
+  "flows": { "dir": "docs/flows", "page": "docs/flows/index.html", "entry": ["{{src/pages/**}}", "{{api/routes/**}}", "{{jobs/**}}"] },
   "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**", "CONTRIBUTING.md", "SECURITY.md"] },
   "checkLinks": true,
   "skipEnv": "DOCS_SKIP",

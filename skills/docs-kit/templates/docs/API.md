@@ -13,9 +13,11 @@
 
 ## Overview
 
-| Group | Route count | File |
-|---|---|---|
-| {{…}} | {{n}} | `{{api/routes/x.ts}}` |
+<!-- The repo already has an OpenAPI file or generated reference: link it here, keep Conventions, and drop the tables below. -->
+
+| Group | File |
+|---|---|
+| {{…}} | `{{api/routes/x.ts}}` |
 
 ## {{Group 1}}
 
@@ -27,5 +29,12 @@
 ### `{{POST}} {{/api/resource}}`
 
 - **Parameters:** `{{name}}` ({{type, required}}): {{meaning}}
-- **Returns:** `{{ shape }}`
 - **Errors:** `{{409}}` {{when}} (common errors are under Conventions)
+
+```http
+{{POST}} {{/api/resource}}
+{{{ "name": "Example" }}}
+
+{{201}}
+{{{ "id": "r_1", "name": "Example" }}}
+```

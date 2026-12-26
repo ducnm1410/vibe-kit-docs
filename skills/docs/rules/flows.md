@@ -10,10 +10,10 @@ Skip plain create / read / update / delete, internal helpers and refactors. One 
 
 ## 2. What goes in
 
-Template: `docs-kit` skill, `templates/docs/flows/_TEMPLATE.md`. Five parts, ≤ 100 lines:
+Template: `docs-kit` skill, `templates/docs/flows/_TEMPLATE.md`. Five parts, usually under 100 lines:
 
 1. **Summary**: two sentences, including which part is automatic.
-2. **Diagram**: 5–15 nodes. Things a person does are slanted boxes (`[/"You click Add topic"/]`), so they stand out. Quote every label; no quotes inside one, they break Mermaid.
+2. **Diagram**: a `flowchart` of 5–15 nodes (the HTML page draws flowcharts only; other kinds show as text). Things a person does are slanted boxes (`[/"You click Add topic"/]`), so they stand out. Quote every label; no quotes inside one, they break Mermaid.
 3. **Who does what**: every step with who (system, AI, you) and when (how soon, or which button).
 4. **States and limits**: messages as shown, thresholds, waiting times, cost, who is allowed.
 5. **Easy to get wrong**: wrong assumptions people make; what an undo takes with it.
@@ -41,6 +41,7 @@ A fact the code cannot confirm is left out of the file and reported to the user.
 
 - A step, actor, trigger, limit, state or label changed ⇒ edit the lines and the diagram, then tell the user the flow as it is now and what is different.
 - Nothing of that changed ⇒ leave the file alone, its date line included.
+- With `flows.page` set in `.docs-kit.json`, an HTML page of all flows is rebuilt after each write. Never edit it. Another tool changed the `.md` files, or the page has a merge conflict ⇒ run `docs-kit page`.
 - New flow ⇒ the file, a row in `docs/flows/README.md`, and a rule in `.docs-kit.json`:
   `{ "id": "flow-<name>", "code": ["<the screens, routes and jobs of this flow>"], "docs": ["docs/flows/<name>.md"], "level": "warn" }`.
   One rule per flow. Never add the flow file to another rule's `docs`: a rule passes when **any** of its docs changed, so the flow would be forgotten.
