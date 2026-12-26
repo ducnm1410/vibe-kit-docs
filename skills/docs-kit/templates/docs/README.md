@@ -4,6 +4,7 @@
 
 | Doc | Answers |
 |---|---|
+| [flows/](flows/README.md) | How does each feature work for its users |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How is the code split, who may depend on whom, who may do what |
 | [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) | How does the system run: infrastructure, jobs, data flow |
 | [API.md](API.md) | Which requests does the server accept |

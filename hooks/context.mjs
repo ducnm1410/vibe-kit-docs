@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { repoRoot, gateModule, pluginPath } from './lib.mjs';
+import { flowSettings, isFlowRule, listFlows } from './flows.mjs';
 
 /** agent: 'claude' names the plugin's slash commands; any other agent gets the skills' names. */
 export async function sessionContext(cwd, { agent = 'claude' } = {}) {
@@ -19,11 +20,17 @@ export async function sessionContext(cwd, { agent = 'claude' } = {}) {
     }
     if (cfg) {
       out.push('[vibe-kit] This repo keeps docs in step with code (.docs-kit.json):');
-      for (const r of cfg.rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ ${r.level === 'warn' ? 'check' : 'update'} ${r.docs.join(' / ')}`);
-      if (cfg.rules.length > 12) out.push(`- … +${cfg.rules.length - 12} more rules`);
+      const flows = flowSettings(cfg);
+      const rules = cfg.rules.filter((r) => !isFlowRule(flows, r)); // flows get their own line below
+      for (const r of rules.slice(0, 12)) out.push(`- ${r.id}: changing ${r.code.join(', ')} ⇒ ${r.level === 'warn' ? 'check' : 'update'} ${r.docs.join(' / ')}`);
+      if (rules.length > 12) out.push(`- … +${rules.length - 12} more rules`);
       if (cfg.always.length) out.push(`- any code change ⇒ update ${cfg.always.join(', ')}`);
       out.push('- update = replace what is no longer true, never append a note; history goes in the CHANGELOG, reasons in DECISIONS' + (cfg.stamp?.pattern ? ', and the date line holds only the date' : ''));
       out.push('- a changed flow ⇒ edit its Mermaid diagram in place; a new main flow ⇒ add a diagram (not prose alone)');
+      if (flows) {
+        const names = listFlows(root, flows).map((f) => f.slice(flows.dir.length + 1).replace(/\.mdx?$/i, ''));
+        out.push(`- how a feature works for its users is in ${flows.dir}/<name>.md${names.length ? ` (${names.slice(0, 20).join(', ')}${names.length > 20 ? `, +${names.length - 20}` : ''})` : ' (none yet)'}. Asked how one works ⇒ read its file, check it against the code, answer from the user's side, fix the file if it is wrong. Built a feature with several steps, or changed how one works ⇒ write or update its file and tell the user the steps`);
+      }
       if (cfg.language) out.push(`Docs language: ${cfg.language} (write and update docs in this language).`);
       if (cfg.handoff) out.push(`Session handoff: read ${cfg.handoff} before starting.`);
       try {

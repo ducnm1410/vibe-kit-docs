@@ -1,6 +1,6 @@
 ---
 name: docs-kit
-description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
+description: "Bootstraps and enforces a complete documentation set for a project: README, CLAUDE.md with a session-handoff block, CHANGELOG, architecture, system design, API, data model, database change log, user-facing feature flows (docs/flows), decisions, runbook, commands, execution plan, specs — sized to the repo — plus a docs gate (.docs-kit.json mapping code → docs) wired into Claude Code hooks, git pre-commit and CI so docs keep up with code. Use when the user wants to set up / initialize / standardize docs for a project, adopt the kit in an existing repo, install or tune the docs gate, or check whether docs have drifted from recent changes. For editing or auditing individual docs use the sibling skill `docs`; for an interactive codebase map use `code-map`; for static diagrams use `diagram`."
 argument-hint: "[init|adopt|check|install-gate|tune] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci|--no-ci] [--dry-run]"
 ---
 
@@ -54,13 +54,13 @@ No argument ⇒ run `detect.mjs`: `.docs-kit.json` exists ⇒ `check`; `existing
 | Tier | Files |
 |---|---|
 | small | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
-| medium | + docs/README · ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
+| medium | + docs/README · ARCHITECTURE · flows/ (index, template, one file per flow) · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · `.claude/rules/docs-process.md` · git hook; + API if there's a backend · DATA_MODEL if there's a DB · SYSTEM_DESIGN if there are background jobs + a backend |
 | large | + SYSTEM_DESIGN · DATABASE_CHANGES (with a DB) · EXECUTION_PLAN · HANDOFF_LOG · specs/_TEMPLATE · SECURITY |
 | any tier | + CI workflow, only when the repo already uses GitHub Actions |
 
 ### 2. Plan → ask
 
-A table: file · create / extend / keep · where its content comes from. One line on the tier and why. Wait for approval.
+A table: file · create / extend / keep · where its content comes from. One line on the tier and why. List the flows you would write (name + the question it answers; which ones: [`../docs/rules/flows.md`](../docs/rules/flows.md) §1) so the user can add or drop some; with more than 8, propose the 5–8 most used first. Wait for approval.
 
 ### 3. Build the code map — always (unless `--no-map`)
 
@@ -78,7 +78,8 @@ Also read the README, manifests, entry points and deploy config. Large repo ⇒ 
 Templates in `templates/` mirror their destination paths. Their headings are the most a doc needs: delete the ones with nothing to say, and add none that `doc-types.md` gives to another file. Links to docs you did not create are removed. Per file:
 - **README** — the first sentence answers "what is it, for whom"; quick start actually runs (commands from the manifest); the env-var table comes from `.env.example` / code reading `process.env`.
 - **CLAUDE.md** — ≤ 200 lines; fill the handoff block with the first session (today: "docs bootstrapped with vibe-kit"); real commands; keep only the docs-map rows for files you created. Existing CLAUDE.md ⇒ add only the missing sections (handoff block, docs workflow, docs map) — don't rewrite it.
-- **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, 1–3 main flows.
+- **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, 1–3 main flows as the modules they pass through.
+- **flows/** — one file per approved flow, following [`../docs/rules/flows.md`](../docs/rules/flows.md): from the user's side, words copied from the screens, every trigger and limit read in the code. Copy `_TEMPLATE.md` into the repo too (translated).
 - **API** — every route, one table row each (the code map lists them; otherwise grep the framework's route definitions); a block only where parameters or errors need explaining. Count and state the total.
 - **DATA_MODEL / DATABASE_CHANGES** — from migration / schema files; one ledger row per migration, status "unknown whether applied" when you can't verify.
 - **SYSTEM_DESIGN / RUNBOOK** — from deploy config, cron, CI workflows, clients of external services.
@@ -92,6 +93,7 @@ From `templates/docs-kit.json`, written for the repo's REAL folders (never leave
 - `language`: `en` unless decided otherwise in principle 3.
 - `code`: every folder with code that runs. `ignore`: tests, fixtures, generated files.
 - `rules`: each code area ⇒ the doc it must update. At least: routes ⇒ API · migrations ⇒ DATA_MODEL/DATABASE_CHANGES · deploy/cron ⇒ SYSTEM_DESIGN/RUNBOOK · scripts/manifest ⇒ COMMANDS · core modules ⇒ ARCHITECTURE. Pure UI areas (shared components, styles) usually need NO rule. A broad rule (all of `src/**` ⇒ ARCHITECTURE) gets `"level": "warn"`: it reminds without blocking, because most such changes leave the doc true and a block only breeds filler. Precise rules (routes, migrations, deploy, scripts) block.
+- `flows`: `{ "dir": "docs/flows", "entry": [...] }`, where `entry` globs match where a feature starts (screens, routes, jobs, webhooks), not helpers or shared components. Plus one `flow-<name>` rule per flow file, `"level": "warn"`, its `code` limited to the files that hold that flow's steps, triggers and limits. The Claude Code hooks read both: they ask when a flow's code changed or a new entry point has no flow, and ask for a recap to the user after a flow doc is written. `adopt`: add the field and rules without touching the others. Delete the field in a small repo without flow docs.
 - `always`: `["CHANGELOG.md"]` (drop it if the repo keeps no changelog).
 - `stamp.pattern` matches the date line the repo actually uses (an existing different line ⇒ write a regex for it).
 - `handoff`: where the handoff lives (e.g. `CLAUDE.md (handoff block)`).

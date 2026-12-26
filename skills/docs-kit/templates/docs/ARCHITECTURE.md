@@ -31,4 +31,4 @@ flowchart LR
 
 ### {{Flow name}}
 
-1. {{3–7 steps, from the user action to the final effect; a Mermaid diagram when the steps branch}}
+1. {{3–7 steps through the modules (what the user sees is in docs/flows/; link it); a Mermaid diagram when the steps branch}}

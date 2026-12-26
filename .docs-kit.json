@@ -1,0 +1,14 @@
+{
+  "$comment": "vibe-kit on itself: reminders and flow docs only, nothing here refuses a push.",
+  "language": "en",
+  "code": ["hooks/**", "skills/*/scripts/**", "install.mjs"],
+  "docs": ["*.md", "docs/**"],
+  "rules": [
+    { "id": "gate", "code": ["skills/docs-kit/scripts/docs-gate.mjs"], "docs": ["docs/docs-gate.md", "docs/configuration.md"], "level": "warn" },
+    { "id": "hooks", "code": ["hooks/**"], "docs": ["docs/hooks.md"], "level": "warn" },
+    { "id": "flow-docs-follow-code", "code": ["hooks/**", "skills/docs-kit/scripts/docs-gate.mjs"], "docs": ["docs/flows/docs-follow-code.md"], "level": "warn" }
+  ],
+  "flows": { "dir": "docs/flows", "entry": ["hooks/*.mjs", "skills/*/scripts/*.mjs"] },
+  "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "files": ["docs/**"] },
+  "gitHook": "off"
+}

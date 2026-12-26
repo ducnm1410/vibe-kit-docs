@@ -12,7 +12,8 @@ paths:
 | Content | Goes in |
 |---|---|
 | What it is, install, run, environment variables | README |
-| Modules, boundaries, permissions, main flows | ARCHITECTURE |
+| How a feature works for its users: who does what, when, limits | `docs/flows/<name>.md` |
+| Modules, boundaries, permissions, the modules a main flow passes through | ARCHITECTURE |
 | Servers, environments, external services, jobs, data flow | SYSTEM_DESIGN |
 | Requests: permission, parameters, result, errors | API |
 | Tables, columns, relations, access | DATA_MODEL |
@@ -36,6 +37,14 @@ Content that belongs to another file goes there; link to it.
 - The `> Last updated: YYYY-MM-DD` line holds only the date. Nothing in the doc became false ⇒ change only that date.
 - `grep -rn "<keyword>" docs *.md` for other places that mention what you changed. Numbers are re-measured, not copied.
 - Changed flow ⇒ edit its Mermaid diagram in place. New main flow with ≥ 3 steps ⇒ add a diagram. Keep each ≈ 5–15 nodes; split rather than grow.
+
+## Flow docs (`docs/flows/`)
+
+- One file per feature with several steps and AI, a background job, an approval or several states. Not for plain create / read / update / delete.
+- Written from the user's side, in the words on screen, checked against the code. No function names.
+- New flow ⇒ copy `_TEMPLATE.md`, add a row to `docs/flows/README.md` and a `flow-<name>` rule (`"level": "warn"`) to `.docs-kit.json`.
+- After writing or changing one, tell the user how the flow works now.
+- Asked how a feature works ⇒ read its file, check it against the code, answer, fix the file if it is wrong.
 
 ## Logs
 

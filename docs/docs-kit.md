@@ -1,6 +1,6 @@
 # docs-kit: set up and maintain the doc set
 
-> Last updated: 2026-12-23
+> Last updated: 2026-12-26
 
 `/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
@@ -17,7 +17,7 @@
 ## init / adopt: steps
 
 1. **Scan the repo:** `detect.mjs` counts code / test files, finds the backend, DB, background jobs, UI, deploy config, external services, existing docs, then proposes a tier.
-2. **Plan:** prints a file table (create / extend / keep) and **waits for your approval**.
+2. **Plan:** prints a file table (create / extend / keep) and the features that would get a [flow page](doc-set.md), and **waits for your approval**.
 3. **Build the code map** (always, unless `--no-map`): runs `code-map` — or refreshes an existing `codemap/` / legacy `floorplan/` — and opens it. The docs are written from it.
 4. **Write the docs** from the templates in `skills/docs-kit/templates/`, filled with real information. Anything that cannot be verified is left as `{{needs input: …}}`, never invented.
 5. **Write `.docs-kit.json`** from the real directories, then test each rule with a real file.

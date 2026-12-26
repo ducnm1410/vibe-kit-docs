@@ -1,6 +1,6 @@
 # `.docs-kit.json`: the code ⇒ docs mapping table
 
-> Last updated: 2026-12-23
+> Last updated: 2026-12-26
 > Lives at the root of the project repo. Hooks, the git hook and CI all read this file. In a repo without it, every hook stays silent.
 
 ## Full example
@@ -17,8 +17,10 @@
   "rules": [
     { "id": "api", "code": ["api/routes/**"], "docs": ["docs/API.md"], "why": "requests the server accepts were added / changed / removed" },
     { "id": "db", "code": ["supabase/migrations/**"], "docs": ["docs/DATA_MODEL.md", "docs/DATABASE_CHANGES.md"] },
-    { "id": "arch", "code": ["src/**"], "ignore": ["src/components/ui/**"], "docs": ["docs/ARCHITECTURE.md"], "level": "warn" }
+    { "id": "arch", "code": ["src/**"], "ignore": ["src/components/ui/**"], "docs": ["docs/ARCHITECTURE.md"], "level": "warn" },
+    { "id": "flow-export", "code": ["src/pages/export/**", "api/routes/export.ts"], "docs": ["docs/flows/export.md"], "level": "warn" }
   ],
+  "flows": { "dir": "docs/flows", "entry": ["src/pages/**", "api/routes/**"] },
   "stamp": { "pattern": "Last updated: (\\d{4}-\\d{2}-\\d{2})", "format": "auto", "files": ["docs/**"] },
   "gitHook": "pre-push",
   "checkLinks": true,
@@ -32,6 +34,7 @@
 | Field | Required | Default | Meaning |
 |---|---|---|---|
 | `rules` | recommended | `[]` | Which docs follow which code; see [Rule fields](#rule-fields) |
+| `flows` | no | off | Turns on the flow-doc hooks; see [Flows](#flows) |
 | `always` | no | `[]` | If any code file changed ⇒ these files must change too (usually `CHANGELOG.md`) |
 | `code` | no | `["**/*"]` | Which files count as code. Files that don't match trigger no rule |
 | `docs` | no | `["**/*.md","docs/**"]` | Which files count as docs (never counted as code) |
@@ -55,6 +58,15 @@
 - `code`: globs for a code area. `ignore`: globs excluded for this rule only.
 - `docs`: changing **any one** of these files is enough.
 - `level`: `warn` reminds instead of blocking.
+
+### Flows
+
+- `flows.dir`: where flow docs live (default `docs/flows`). `README.md` and files starting with `_` are not flows.
+- `flows.entry`: globs of files where a feature starts (screens, routes, jobs, webhooks). A new file there without a flow doc makes the Stop hook ask once.
+- Each flow has its own rule: its code ⇒ its file, with `"level": "warn"`. The git gate only reminds; the Stop hook asks Claude once per turn. Do not add a flow file to another rule's `docs`, because one changed doc is enough to pass a rule.
+- `flows.stop`: `block`, `warn` or `off` for the flow questions only; default: same as `hooks.stop`. `hooks.stop: "off"` turns off both.
+
+Without `flows` the hooks behave as if flow docs did not exist. What they do: [hooks.md](hooks.md#flow-docs).
 
 ### Date line
 

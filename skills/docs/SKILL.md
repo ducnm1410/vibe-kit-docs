@@ -3,10 +3,11 @@ name: docs
 description: >
   Writes, updates, audits, and refactors project docs: CLAUDE.md, AGENTS.md,
   .claude/rules/, README.md, and docs/ trees. Modes init, update, readme,
-  audit, refactor. Use for "write/update the docs", "docs drift", "audit the
+  audit, refactor, flow. Also writes and answers from docs/flows: how a feature
+  works for its users ("how does X work again", "write the flow for X"). Use for "write/update the docs", "docs drift", "audit the
   docs", "write a README", "init claude", when a long CLAUDE.md / AGENTS.md
   needs splitting or pruning, or when docs are too long or mix content. Follows the repo's own doc conventions.
-argument-hint: '[init|update|readme|audit|refactor] [--auto|--dry-run] [--nested <dir>|--pattern <glob>]'
+argument-hint: '[init|update|readme|audit|refactor|flow <feature>] [--auto|--dry-run] [--nested <dir>|--pattern <glob>]'
 ---
 
 # Documentation
@@ -23,7 +24,7 @@ This is the single home for "make our docs good" work — bootstrapping a new pr
 
 ## Mode Detection
 
-Parse `$ARGUMENTS` (first token) and route to one of five modes. Invoke as `/vibe-kit:docs <mode>`.
+Parse `$ARGUMENTS` (first token) and route to one of six modes. Invoke as `/vibe-kit:docs <mode>`.
 A second token of `--auto` is a cross-cutting modifier (see below).
 
 | Mode      | Default | Trigger                                                                                |
@@ -33,6 +34,7 @@ A second token of `--auto` is a cross-cutting modifier (see below).
 | `readme`  |         | "readme", "write a README", "audit the README", or `$ARGUMENTS == "readme"`.          |
 | `audit`   |         | "audit", "review the docs", "doc health check", or `$ARGUMENTS == "audit"`.            |
 | `refactor`|         | "refactor CLAUDE.md", "split / shrink / prune my CLAUDE.md or AGENTS.md", or `$ARGUMENTS == "refactor"`. With `docs [path]` ("slim / clean up the docs", "docs are messy"): the `docs/` tree instead. |
+| `flow`    |         | "write the flow for X", "how does X work (again)", "I forgot how X works". Follow [`flows.md`](./rules/flows.md): §4 to answer, §2–3 and §5 to write. |
 
 **`--auto` modifier** — append to any mode token to enable the non-interactive guardrails.
 Typically passed by a hook or another skill as `Skill("vibe-kit:docs", "update --auto")`.
@@ -74,6 +76,7 @@ Then add the rule files specific to the mode:
 | `readme` | [`readme.md`](./rules/readme.md)                                                                                          |
 | `audit`  | All of the above, plus [`maintenance.md`](./rules/maintenance.md) for CI lint stack guidance and [`refactor.md`](./rules/refactor.md) §1–2. |
 | `refactor` | [`refactor.md`](./rules/refactor.md), [`claude-md.md`](./rules/claude-md.md)                                            |
+| `flow`   | [`flows.md`](./rules/flows.md)                                                                                            |
 
 When invoked from a non-interactive caller (a hook or another skill) — passed as `--auto` — also load [`auto-update-loop.md`](./rules/auto-update-loop.md).
 That rule adds four non-negotiable gates (hot-path budget, recurrence threshold ≥ 2, removed-rules ledger, optional ablation) plus the JSON run-summary contract the caller logs.
@@ -170,6 +173,8 @@ Detects drift, applies targeted fixes, and pushes new rules to the innermost-anc
    flow, module boundary, data path or table, edit the existing Mermaid
    diagram in that doc in place, or add one for a new main flow
    ([`drift-detection.md`](./rules/drift-detection.md) §4.1).
+   **Flow docs:** when the repo has `docs/flows/`, a change to a step,
+   trigger, limit or button also updates that flow's file ([`flows.md`](./rules/flows.md) §5).
 6. **Apply (or dry-run report).**
 7. **Summarize.** Per-file table of changes plus a list of areas
    intentionally skipped because Claude can infer them.
@@ -282,6 +287,12 @@ Each mode has a closing gate. Treat any unchecked item as a defect.
       change sits in a current-state doc (`doc-types.md` §4 command is clean
       for the lines you wrote).
 - [ ] Summary table delivered, with a row per diagram edited or added.
+
+### `flow`
+
+- [ ] Every step says who and when; labels, triggers and limits were read in the code.
+- [ ] Index row and `flow-<name>` rule exist (when the repo has `.docs-kit.json`).
+- [ ] The user was told how the flow works, and where their own description differed from the code.
 
 ### `readme`
 

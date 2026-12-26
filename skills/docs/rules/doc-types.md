@@ -14,7 +14,8 @@ They say what is true **now**. No dates, task ids, commits, PR numbers, or "was 
 | README | What is it, how do I run it | One-line purpose, features, quick start, env vars | Design → ARCHITECTURE; every command → COMMANDS | ≤ 150 lines |
 | CLAUDE.md | What must the agent know every turn | Hard rules, main commands, handoff, docs map | Explanations → the doc that owns them | ≤ 200 lines |
 | docs/README | Which doc do I open | One row per doc: link + the question it answers | Summaries or news about a doc → nowhere | 1 line per doc |
-| ARCHITECTURE | How is the code split | Modules, boundaries, permissions, main flows | Servers, jobs → SYSTEM_DESIGN; why → DECISIONS; routes → API | ≤ 250 lines |
+| ARCHITECTURE | How is the code split | Modules, boundaries, permissions, main flows as the modules they pass through | What the user sees and clicks → flows/; servers, jobs → SYSTEM_DESIGN; why → DECISIONS; routes → API | ≤ 250 lines |
+| flows/ | How does a feature work for its users | One file per flow: who does what and when, states, limits, wrong assumptions ([flows.md](flows.md)) | Modules, function names → ARCHITECTURE | ≤ 100 lines per flow |
 | SYSTEM_DESIGN | How does it run | Infrastructure, environments, external services, jobs, data flow, failure behaviour | Code structure → ARCHITECTURE; deploy steps → RUNBOOK; secrets → SECURITY | ≤ 250 lines |
 | API | What can I call | Per route: purpose, permission, parameters, result, errors | How the handler works → the code; tables → DATA_MODEL | 1 row or small block per route |
 | DATA_MODEL | What does the data look like | Tables, columns whose meaning is not obvious, relations, access | Migrations → DATABASE_CHANGES; queries → the code | 1 block per table |

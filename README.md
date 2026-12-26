@@ -6,7 +6,7 @@ When an AI agent writes most of the code, the docs fall behind within days: the 
 
 It works in **Claude Code** (as a plugin) and in **Codex, Gemini CLI, Antigravity, Cursor, GitHub Copilot, OpenCode, Windsurf, Qwen Code, Amp, Cline and Kiro** (as Agent Skills). The code map's Ask bar answers through any of those agents, or **any model** behind an OpenAI-compatible API, local ones included.
 
-> Last updated: 2026-12-13 · Version 0.6.1 · [Changelog](CHANGELOG.md)
+> Last updated: 2026-12-26 · Version 0.8.0 · [Changelog](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/images/vibe-kit-overview.svg" width="100%" alt="How vibe-kit works: your coding agent (Claude Code, Codex, Gemini, Cursor, Copilot…) calls four skills — diagram, docs-kit, docs, code-map — that write the docs and build the code map. On every commit and push, git hooks block a push while docs are stale and refresh the code map; a session-start hook gives the agent the docs rules and map status.">
@@ -16,6 +16,7 @@ It works in **Claude Code** (as a plugin) and in **Codex, Gemini CLI, Antigravit
 
 - **A full doc set in one request.** README, CLAUDE.md, CHANGELOG, architecture, API, data model, runbook, decisions, specs…, chosen by the size of the repo and written from the real code, with Mermaid diagrams inside the docs.
 - **Docs that can't silently drift.** A table in `.docs-kit.json` maps code to the docs that describe it. A git pre-push gate (and CI, where the repo has it) refuses a push whose code changed while its docs didn't, whoever wrote the code.
+- **How each feature works, in plain words.** `docs/flows/` has one page per feature: what runs by itself, what you click, what is easy to get wrong. In Claude Code, hooks ask for it when a flow changes and have Claude tell you the new steps.
 - **A living map of the codebase.** Every module, file and endpoint with a plain-language name and description, linked by imports and HTTP calls, with guided flows, a health check (exposed secrets, open endpoints) and a start-here tour. It refreshes itself after every commit, at no token cost.
 - **Ask your codebase anything.** The map's Ask bar answers through your own agent, read-only: Claude Code, Codex, Gemini CLI, Qwen Code, Cursor, any other agent CLI, or any model from OpenAI, Google, DeepSeek, OpenRouter, Ollama, LM Studio and the like.
 - **Diagrams that look designed.** On request, polished SVG / PNG / PDF diagrams in 50+ types for slides, reports and READMEs (like the one above).
@@ -49,6 +50,7 @@ Ask in plain words, in any agent:
 
 - *"Set up docs for this repo"*: scans the repo, proposes the file list, asks before writing.
 - *"Are the docs out of date?"*: lists the docs that lag the code and fixes them.
+- *"How does the invoice export work again?"*: answers from the flow's page, checked against the code.
 - *"Draw a code map"* / *"update the code map"*: builds or refreshes the interactive map and opens it.
 - *"Draw the login flow as a sequence diagram"*: a polished diagram.
 
@@ -68,7 +70,7 @@ Explicit commands, if you prefer: in Claude Code `/vibe-kit:docs-kit init` · `a
 | Git **pre-push** gate | Every agent, and people | Blocks a push while code changed and its docs didn't (whole branch, so multi-commit work isn't blocked commit by commit) |
 | Git **post-commit** | Every agent, and people | Refreshes the code map in the background: new files, renames, changed flows; no tokens |
 | **Session start** | Claude Code, Codex, Gemini CLI, Antigravity, Qwen, Cursor, Copilot, Windsurf | Tells the agent the repo's docs rules, the docs out of step, and the map's status |
-| **Edit tracking + Stop** | Claude Code | Won't let the agent end its turn with docs lagging; blocks once and names the doc to fix. Notes text that is too long or in the wrong doc |
+| **Edit tracking + Stop** | Claude Code | Won't let the agent end its turn with docs lagging; blocks once and names the doc to fix. Notes text that is too long or in the wrong doc. Asks whether a flow changed, and for a recap to you |
 
 Everything is silent in a repo without `.docs-kit.json` or a code map.
 
@@ -79,7 +81,7 @@ Everything is silent in a repo without `.docs-kit.json` or a code map.
 | Tier | When | Files |
 |---|---|---|
 | **small** | < 60 code files, one part | README · CLAUDE.md · CHANGELOG · `.docs-kit.json` · gate |
-| **medium** | 2+ parts (backend + DB…) or > 60 files | + ARCHITECTURE · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · docs rules for the agent · git hook · API (with a backend) · DATA_MODEL (with a DB) |
+| **medium** | 2+ parts (backend + DB…) or > 60 files | + ARCHITECTURE · flows · DECISIONS · COMMANDS · RUNBOOK · CONTRIBUTING · docs rules for the agent · git hook · API (with a backend) · DATA_MODEL (with a DB) |
 | **large** | > 400 files, or backend + DB + jobs + deploy | + SYSTEM_DESIGN · DATABASE_CHANGES · EXECUTION_PLAN · HANDOFF_LOG · specs · SECURITY |
 
 What question each doc answers and when to update it: [docs/doc-set.md](docs/doc-set.md).
@@ -103,12 +105,13 @@ The gate catches **forgotten** updates; to catch docs whose **content** is wrong
 | [docs/other-agents.md](docs/other-agents.md) | Codex, Gemini CLI, Cursor, Copilot and the rest: `install.mjs`, hooks, calling the skills |
 | [docs/docs-kit.md](docs/docs-kit.md) | Each `docs-kit` mode: init · adopt · check · install-gate · tune |
 | [docs/doc-set.md](docs/doc-set.md) | Each doc file: what it answers, when to update it, its template |
+| [docs/flows/](docs/flows/README.md) | How vibe-kit itself works from your side, as flow docs |
 | [docs/configuration.md](docs/configuration.md) | Every field of `.docs-kit.json`, with examples |
 | [docs/docs-gate.md](docs/docs-gate.md) | The gate: calling it, exit codes, skipping with a reason, git hook, CI |
 | [docs/hooks.md](docs/hooks.md) | The Claude Code hooks: what they do, where data lives, turning off / warn-only |
 | [docs/code-map.md](docs/code-map.md) | Code map: build, keep up to date, ask with any agent or model, export, health check |
 | [docs/diagram.md](docs/diagram.md) | Diagrams: types, skins / profiles, PNG / PDF export |
-| [docs/docs-skill.md](docs/docs-skill.md) | The `docs` skill: init · update · readme · audit · refactor |
+| [docs/docs-skill.md](docs/docs-skill.md) | The `docs` skill: init · update · readme · audit · refactor · flow |
 | [docs/development.md](docs/development.md) | Repo layout, tests, CI, self-check, releasing |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common errors and fixes |
 
@@ -118,7 +121,7 @@ The gate catches **forgotten** updates; to catch docs whose **content** is wrong
 .claude-plugin/     plugin.json + marketplace.json (Claude Code plugin manifests)
 .github/workflows/  CI: tests and self-check on Linux, macOS, Windows
 install.mjs         installs the skills (and a session-start hook) for other agents
-hooks/              Claude Code hooks (session-start · track-edit · stop-gate) · agent-hook.mjs (other agents) · context.mjs (shared notes)
+hooks/              Claude Code hooks (session-start · track-edit · stop-gate) · agent-hook.mjs (other agents) · context.mjs (shared notes) · flows.mjs (flow docs)
 skills/
   docs-kit/         SKILL.md · scripts/ (detect · install-gate · docs-gate) · templates/
   docs/             SKILL.md · rules/ · references/ · templates/

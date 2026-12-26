@@ -1,6 +1,6 @@
 # The doc set: what each file is for
 
-> Last updated: 2026-12-23
+> Last updated: 2026-12-26
 > The template for every file is in `skills/docs-kit/templates/` (same target path as in the project repo).
 
 ## Root level
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | `README.md` | Index of all docs | A doc is added / removed | medium+ |
 | `ARCHITECTURE.md` | **Code** structure: blocks, boundaries, dependencies, permissions, main flows | Blocks are added / split / merged; permissions change | medium+ |
+| `flows/` | How each feature works **for its users**: what is automatic, what they click, limits, wrong assumptions. One file per flow | A step, trigger, limit or button changes; a new flow | medium+ |
 | `SYSTEM_DESIGN.md` | The system **at runtime**: infrastructure, external services, background jobs, data flows, cache, fault tolerance | Infrastructure, jobs, pipelines or external services change | large (medium if background jobs + backend) |
 | `API.md` | Every request the server accepts: parameters, permissions, responses, errors | A route is added / changed / removed | when there is a backend |
 | `DATA_MODEL.md` | The **current state** of the data: tables, columns, relations, access rights | Tables / columns change | when there is a DB |
@@ -41,8 +42,9 @@ One fact has one home. The full table (holds, does not hold, size) is in `skills
 - **Permissions** are in ARCHITECTURE only; **secrets** in SECURITY only; **environment variables** in README only.
 - **An update replaces** the lines that became false. It does not append.
 
-## Two pairs that get confused
+## Pairs that get confused
 
+- **flows/ vs ARCHITECTURE**: one is what the user sees and does, in the words on screen; the other is which modules the request passes through. They link to each other.
 - **ARCHITECTURE vs SYSTEM_DESIGN**: one is the code structure (blocks, who imports whom), the other is the running system (servers, DB, jobs, schedules). Small projects merge both into ARCHITECTURE.
 - **DATA_MODEL vs DATABASE_CHANGES**: one is a snapshot of the current state, the other is the history of changes. The history log matters most when the DB is shared by several apps or there is no test environment.
 

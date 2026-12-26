@@ -254,7 +254,7 @@ text around it.
 
 1. **Find the diagrams.** `grep -n '```mermaid' <doc>` for every doc you
    are about to edit (ARCHITECTURE block diagram and main flows,
-   SYSTEM_DESIGN data flow, DATA_MODEL `erDiagram`, specs, README).
+   `docs/flows/*.md`, SYSTEM_DESIGN data flow, DATA_MODEL `erDiagram`, specs, README).
 2. **Check each against the code.** Any node, edge, participant or table
    that names something renamed, moved or deleted is **P0**. Fix it in place.
 3. **Pick the edit, in this order:**

@@ -67,6 +67,20 @@ function dirtyFiles(root) {
   return [...out];
 }
 
+/** Files a shell command just wrote (sed -i, a heredoc, a formatter…), repo-relative. A file counts when it is dirty, or
+ *  committed by that same command, and was written while the command ran. A long command (tests, a build) must also name
+ *  the file, so what a parallel session saves meanwhile is not taken for this one's work. */
+export function shellWrites(root, command, durationMs, now = Date.now()) {
+  const ran = Number.isFinite(durationMs) ? durationMs : 0;
+  const since = now - ran - 2000; // slack for the time it takes this hook to start
+  const files = new Set(dirtyFiles(root));
+  if (/\bcommit\b/.test(command)) for (const f of nulList(gitOut(root, ['log', `--since=@${Math.floor(since / 1000)}`, '--name-only', '--format=', '-z']))) files.add(f.trim());
+  return [...files].filter((f) => {
+    try { const st = fs.statSync(path.join(root, f)); if (!st.isFile() || st.mtimeMs < since) return false; } catch { return false; }
+    return ran < 10_000 || command.includes(path.basename(f));
+  });
+}
+
 function hashFiles(root, files) {
   const live = files.filter((f) => fs.existsSync(path.join(root, f)));
   if (!live.length) return {};

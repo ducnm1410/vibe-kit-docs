@@ -4,6 +4,15 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- **Flow docs: `docs/flows/<name>.md` says how a feature works for the person using it.** One page per flow: what runs by itself, what you click, limits, and what is easy to get wrong, in the words on screen. `docs-kit` sets them up from the medium tier; `/vibe-kit:docs flow <feature>` writes one or answers "how does X work again" from it, checked against the code.
+- Claude Code hooks for them, on with `flows` in `.docs-kit.json`. Claude is asked once per turn when a flow's code changed, or when a new screen, route or job has no flow; after writing a flow doc it tells you the new steps. A forgotten flow doc never refuses a push. Repos without the field are unaffected.
+
+### Fixed
+- **Code changed through a shell command now counts.** The Claude Code hooks only saw the edit tools, so a `sed -i` or a script could change code and end the turn with docs behind. Files a command wrote are now noted, and docs it wrote get the same checks.
+
 ## [0.7.2] - 2026-12-23
 
 ### Fixed
