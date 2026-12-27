@@ -127,3 +127,13 @@ test('markdown: tables with escaped pipes, nested and numbered lists, emphasis, 
   assert.equal(await markdown('1. x\n\n   ```js\n   1 < 2\n   ```\n2. y', ctx), '<ol><li>x\n[js:1 < 2]</li><li>y</li></ol>');
   assert.equal(inline('snake_case_name `a*b*` *em* 2 * 3 * 4 a&lt;b <', (t) => t), 'snake_case_name <code>a*b*</code> <em>em</em> 2 * 3 * 4 a&lt;b &lt;');
 });
+
+test('page: "##" headings in the flows README group the menu and the front page', async () => {
+  const files = { 'docs/flows/a.md': '# A\n\nx\n', 'docs/flows/b.md': '# B\n\nx\n', 'docs/flows/c.md': '# C\n\nx\n' };
+  const { html } = await buildPage(site({ ...files, 'docs/flows/README.md': '# T\n\n## Money <b>\n\n| Flow | Answers |\n|---|---|\n| [B](b.md) | q |\n\n## Posts\n\n| Flow | Answers |\n|---|---|\n| [A](a.md) | q |\n' }));
+  const seen = [...html.split('<main>')[0].matchAll(/<h2>(.*?)<\/h2>|<li><a href="#(\w)">/g)].map((m) => m[1] || m[2]);
+  assert.deepEqual(seen, ['Money &lt;b&gt;', 'b', 'Posts', 'a', 'Other', 'c']);
+  assert.equal(html.split('<section id="home">')[1].split('</section>')[0].match(/<h2>/g).length, 3);
+  const one = await buildPage(site({ ...files, 'docs/flows/README.md': '# T\n\n## Flows\n\n| [A](a.md) | q |\n| [B](b.md) | q |\n| [C](c.md) | q |\n' }));
+  assert.ok(!one.html.includes('<h2>'), 'a single group needs no title');
+});

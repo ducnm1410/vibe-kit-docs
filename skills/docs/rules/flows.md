@@ -51,6 +51,7 @@ A fact the code cannot confirm is left out of the file and reported to the user.
 - A step, who does it, what triggers it or a button changed ⇒ rewrite that step and the diagram, then tell the user the flow as it is now and what is different.
 - Nothing of that changed (a new limit, message or permission does not count unless it changes a step) ⇒ leave the file alone, its date line included.
 - With `flows.page` set in `.docs-kit.json`, an HTML page of all flows is rebuilt after each write. Never edit it. Another tool changed the `.md` files, or the page has a merge conflict ⇒ run `docs-kit page`.
-- New flow ⇒ the file, a row in `docs/flows/README.md`, and a rule in `.docs-kit.json`:
+- From about eight flows on, group the rows in `docs/flows/README.md`: one table per `##` heading, named after what people come to do ("Publishing", "Comments"), not after modules. The page's menu and front page use those groups.
+- New flow ⇒ the file, a row in `docs/flows/README.md` (under its group), and a rule in `.docs-kit.json`:
   `{ "id": "flow-<name>", "code": ["<the screens, routes and jobs of this flow>"], "docs": ["docs/flows/<name>.md"], "level": "warn" }`.
   One rule per flow. Never add the flow file to another rule's `docs`: a rule passes when **any** of its docs changed, so the flow would be forgotten.

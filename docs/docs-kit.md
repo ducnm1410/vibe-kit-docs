@@ -36,7 +36,7 @@
 
 ## The page people read
 
-`docs/flows/index.html` shows the flow docs as one page: a front page of features, search, and for each feature its description, its flow drawn as a diagram, and the steps beside it, with what a person does in color. It is a single file that opens in any browser, on a phone too, without a network.
+`docs/flows/index.html` shows the flow docs as one page: a front page and a side menu of features (grouped by the `##` headings in the flows README, if it has any), search, and for each feature its description, its flow drawn as a diagram, and the steps beside it, with what a person does in color. It is a single file that opens in any browser, on a phone too, without a network.
 
 - **The `.md` files stay the source.** Never edit the page. In Claude Code it is rebuilt each time a flow doc is written, when `.docs-kit.json` has [`flows.page`](configuration.md#flows).
 - **Anywhere else** (another agent, an edit by hand, a merge conflict in the page): run `/vibe-kit:docs-kit page`, or `node <plugin>/skills/docs-kit/scripts/build-flows.mjs <repo>`. The gate warns when the page is older than its source.
