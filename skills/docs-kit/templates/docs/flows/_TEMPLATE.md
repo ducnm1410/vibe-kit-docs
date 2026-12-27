@@ -2,9 +2,9 @@
 
 > Last updated: {{YYYY-MM-DD}}
 
-{{Two sentences: what the user gets, and which part is automatic or needs them.}}
+{{What the feature is for and what the user gets, 2–4 sentences. Say where it is in the app.}}
 
-## Flow
+{{What happens by itself, and what is left for the user to decide.}}
 
 ```mermaid
 flowchart TD
@@ -14,24 +14,8 @@ flowchart TD
   D --> E["{{Result}}"]
 ```
 
-Slanted boxes are things a person does. Everything else runs by itself.
+1. {{A step the system does by itself: what happens, and what the user sees of it.}}
+2. **You click "{{Button}}"** {{when …; what happens then.}}
+3. {{What the user has at the end.}}
 
-## Who does what
-
-| Step | Who | When |
-|---|---|---|
-| {{Step}} | {{System / AI / **You**}} | {{Automatically, how soon · or: on clicking "Button text"}} |
-
-## States and limits
-
-| On screen | Means | What to do |
-|---|---|---|
-| {{Status or message, word for word}} | {{…}} | {{… or nothing}} |
-
-- {{Threshold, waiting time, quota, cost, who is allowed}}
-
-## Easy to get wrong
-
-- {{What people assume, and what really happens. What can be undone, and what the undo takes with it.}}
-
-Code: {{link to the ARCHITECTURE section, or the one file to start reading}}
+<!-- That is the whole file: description, diagram, 3–8 steps. Slanted boxes and steps starting in bold are what a person does. No lists of limits, error messages, permissions, file names. -->

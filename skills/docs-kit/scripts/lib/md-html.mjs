@@ -26,7 +26,10 @@ const cells = (row) => row.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\
 const ITEM = /^(\s*)(?:[-*+]|(\d+)[.)])\s+(.*)$/;
 
 /** ctx: { href, fence: async (lang, code) => html } */
-export async function markdown(text, ctx) {
+export const markdown = async (text, ctx) => (await blocks(text, ctx)).join('\n');
+
+/** The same, one string per top-level block. */
+export async function blocks(text, ctx) {
   const lines = text.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
   const out = [];
   const inl = (s) => inline(s, ctx.href);
@@ -74,5 +77,5 @@ export async function markdown(text, ctx) {
       out.push(`<p>${inl(p.join('\n'))}</p>`);
     }
   }
-  return out.join('\n');
+  return out;
 }

@@ -27,15 +27,25 @@ test('page: features in the order of the index, its questions, links between flo
   assert.deepEqual([flows, warnings], [2, []]);
   assert.ok(html.indexOf('id="refund"') < html.indexOf('id="export"'));
   assert.match(html, /<title>What it does<\/title>/);
-  assert.match(html, /<b>Refund<\/b><span>Who approves\?<\/span>/);
+  assert.match(html, /<b>Refund<\/b><span>Who approves\?<\/span><\/a>/);
   assert.match(html, /<b>Export<\/b><span>Runs nightly\.<\/span>/);
   assert.match(html, /<a href="#export">exports<\/a>/);
   assert.match(html, /<a href="\.\.\/PLAN\.md#x">plan<\/a>/);
   assert.match(html, /class="nd person"/);
   assert.match(html, /You do this/);
-  assert.match(html, /<p class="date">Last updated: 2026-01-02<\/p>/);
+  assert.doesNotMatch(html, /2026-01-02/);
   assert.doesNotMatch(html, /\{\{T\}\}/);
   assert.match((await buildPage(d, { language: 'vi' })).html, /<html lang="vi">[\s\S]*Tìm tính năng[\s\S]*Bạn làm/);
+});
+
+test('page: only the feature is open; diagram and steps side by side, what a person does is marked; sections are folded', async () => {
+  const { html } = await buildPage(site({ 'docs/flows/x.md': '# X\n\nIt sorts.\n\n1. AI sorts.\n2. **You click "Add"**: done.\n\n```mermaid\nflowchart TD\n  A --> B\n```\n\n```\n## not a heading\n```\n\n## Limits\n\nTen a day.\n\n1. **Bold** here\n' }));
+  assert.match(html, /<div class="intro"><p>It sorts\.<\/p><\/div>\n<div class="flow side"><figure>[\s\S]*<\/figure><ol class="steps"><li>AI sorts\.<\/li><li class="you"><strong>You click/);
+  assert.match(html, /<a href="#x"><svg class="pic"[^>]*><use href="#d1"\/><\/svg><b>X<\/b><span>It sorts\./);
+  assert.match((await buildPage(site({ 'docs/flows/x.md': '```mermaid\nflowchart LR\n A["one long label here"] --> B["two long label here"] --> C["three long label here"] --> D["four long label here"]\n```\n\n1. x\n' }))).html, /<div class="flow"><figure>/);
+  assert.match(html, /<pre><code>## not a heading/);
+  assert.match(html, /<details><summary>Limits<\/summary><p>Ten a day\.<\/p>\n<ol><li><strong>Bold/);
+  assert.doesNotMatch(html, /<details open/);
 });
 
 test('page: same source ⇒ same bytes, also with CRLF; written once; a stranger\'s file is never overwritten', async () => {
@@ -116,4 +126,14 @@ test('markdown: tables with escaped pipes, nested and numbered lists, emphasis, 
   assert.equal(await markdown('3. x\n4. y', ctx), '<ol start="3"><li>x</li><li>y</li></ol>');
   assert.equal(await markdown('1. x\n\n   ```js\n   1 < 2\n   ```\n2. y', ctx), '<ol><li>x\n[js:1 < 2]</li><li>y</li></ol>');
   assert.equal(inline('snake_case_name `a*b*` *em* 2 * 3 * 4 a&lt;b <', (t) => t), 'snake_case_name <code>a*b*</code> <em>em</em> 2 * 3 * 4 a&lt;b &lt;');
+});
+
+test('page: "##" headings in the flows README group the menu and the front page', async () => {
+  const files = { 'docs/flows/a.md': '# A\n\nx\n', 'docs/flows/b.md': '# B\n\nx\n', 'docs/flows/c.md': '# C\n\nx\n' };
+  const { html } = await buildPage(site({ ...files, 'docs/flows/README.md': '# T\n\n## Money <b>\n\n| Flow | Answers |\n|---|---|\n| [B](b.md) | q |\n\n## Posts\n\n| Flow | Answers |\n|---|---|\n| [A](a.md) | q |\n' }));
+  const seen = [...html.split('<main>')[0].matchAll(/<h2>(.*?)<\/h2>|<li><a href="#(\w)">/g)].map((m) => m[1] || m[2]);
+  assert.deepEqual(seen, ['Money &lt;b&gt;', 'b', 'Posts', 'a', 'Other', 'c']);
+  assert.equal(html.split('<section id="home">')[1].split('</section>')[0].match(/<h2>/g).length, 3);
+  const one = await buildPage(site({ ...files, 'docs/flows/README.md': '# T\n\n## Flows\n\n| [A](a.md) | q |\n| [B](b.md) | q |\n| [C](c.md) | q |\n' }));
+  assert.ok(!one.html.includes('<h2>'), 'a single group needs no title');
 });

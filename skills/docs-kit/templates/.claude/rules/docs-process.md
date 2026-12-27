@@ -12,7 +12,7 @@ paths:
 | Content | Goes in |
 |---|---|
 | What it is, install, run, environment variables | README |
-| How a feature works for its users: who does what, when, limits | `docs/flows/<name>.md` |
+| How a feature works for its users: description, flow diagram, steps | `docs/flows/<name>.md` |
 | Modules, boundaries, permissions, the modules a main flow passes through | ARCHITECTURE |
 | Servers, environments, external services, jobs, data flow | SYSTEM_DESIGN |
 | Requests: permission, parameters, result, errors | API |
@@ -41,7 +41,7 @@ Content that belongs to another file goes there; link to it.
 ## Flow docs (`docs/flows/`)
 
 - One file per feature with several steps and AI, a background job, an approval or several states. Not for plain create / read / update / delete.
-- Written from the user's side, in the words on screen, checked against the code. No function names.
+- Written from the user's side, in the words on screen, checked against the code. Only the feature: a description, a Mermaid flowchart and 3–8 steps, a person's steps starting in bold. No lists of limits, error messages, permissions or file names.
 - New flow ⇒ copy `_TEMPLATE.md`, add a row to `docs/flows/README.md` and a `flow-<name>` rule (`"level": "warn"`) to `.docs-kit.json`.
 - `docs/flows/index.html` is the page people read. It is rebuilt from the `.md` files; never edit it. Merge conflict in it ⇒ take either side and rebuild (`/vibe-kit:docs-kit page`).
 - After writing or changing one, tell the user how the flow works now.
