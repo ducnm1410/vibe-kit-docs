@@ -6,24 +6,32 @@ ARCHITECTURE answers a different question (which modules the request passes thro
 ## 1. Which flows get a file
 
 Write one when the feature has **several steps and** at least one of: AI, a background job or schedule, an approval, several states, an outside service.
-Skip plain create / read / update / delete, internal helpers and refactors. One flow per file; when a file needs a second diagram for a separate goal, it is two flows.
+Skip plain create / read / update / delete, internal helpers and refactors. One flow per file; two separate goals are two flows.
 
 ## 2. What goes in
 
-Template: `docs-kit` skill, `templates/docs/flows/_TEMPLATE.md`. Five parts, usually under 100 lines:
+**Only the feature.** Someone who uses the app reads it in under a minute and knows what happens and what to click.
+Template: `docs-kit` skill, `templates/docs/flows/_TEMPLATE.md`. Two parts, no `##` headings:
 
-1. **Summary**: two sentences, including which part is automatic.
-2. **Diagram**: a `flowchart` of 5–15 nodes (the HTML page draws flowcharts only; other kinds show as text). Things a person does are slanted boxes (`[/"You click Add topic"/]`), so they stand out. Quote every label; no quotes inside one, they break Mermaid.
-3. **Who does what**: every step with who (system, AI, you) and when (how soon, or which button).
-4. **States and limits**: messages as shown, thresholds, waiting times, cost, who is allowed.
-5. **Easy to get wrong**: wrong assumptions people make; what an undo takes with it.
+1. **Summary**: one or two sentences: what it does for the user, and which part needs them.
+2. **Steps**: a numbered list of 3–7 steps, one or two short sentences each. A step a person does starts in bold (`**You click "Add topic"**: …`); the HTML page colors it. Everything else runs by itself.
+
+A condition goes inside the step it decides ("when at least 10 comments say the same thing, …"). A flow with several branches that a list cannot tell may add one Mermaid `flowchart` after the steps; the page folds it.
+
+| Leave out | It goes to |
+|---|---|
+| Error messages, statuses, quotas, costs, permissions, retry and batch sizes | API, ARCHITECTURE or SYSTEM_DESIGN when a developer needs them, otherwise nowhere |
+| Modules, functions, tables, file names, links to code | ARCHITECTURE |
+| Why it works this way, what it used to do, plans | DECISIONS, CHANGELOG, specs |
+| A second telling of the steps (a "who does what" table, "easy to get wrong") | nowhere |
 
 Wording:
 
-- **Use the words on screen**, copied from the UI code, in the docs language. No function, table or file names, except the one `Code:` link at the end.
+- **Use the words on screen**, copied from the UI code, in the docs language.
 - **Say who, always.** "The topic is added" hides the point; "AI suggests it, you click Add topic" is the point.
-- **Thresholds, waits and costs live here.** Where a user would not meet them (batch sizes, retry internals), they stay in SYSTEM_DESIGN or the code.
-- Current state only: no dates, ids or "used to".
+- **More than 7 steps** ⇒ it is two features, or the steps are too fine.
+
+An older flow doc with more in it: propose the short version and where the rest would go; rewrite after a yes. Until then the page folds everything below its first `##`.
 
 ## 3. Where the facts come from
 
@@ -33,14 +41,14 @@ A fact the code cannot confirm is left out of the file and reported to the user.
 ## 4. Answering "how does X work?"
 
 1. Read the flow file. None ⇒ trace the code.
-2. Check the steps, triggers and limits that matter for the question against the code.
-3. Answer from the user's side: what runs by itself, what they click, what is easy to get wrong. Link the file.
+2. Check the steps that matter for the question against the code.
+3. Answer from the user's side: what runs by itself, what they click, what happens next. Add a limit or an exception only when it answers what was asked. Link the file.
 4. File wrong ⇒ fix it and say so. File missing and §1 applies ⇒ offer to write it.
 
 ## 5. When the code changes
 
-- A step, actor, trigger, limit, state or label changed ⇒ edit the lines and the diagram, then tell the user the flow as it is now and what is different.
-- Nothing of that changed ⇒ leave the file alone, its date line included.
+- A step, who does it, what triggers it or a button changed ⇒ rewrite that step (and the diagram, if there is one), then tell the user the flow as it is now and what is different.
+- Nothing of that changed (a new limit, message or permission does not count unless it changes a step) ⇒ leave the file alone, its date line included.
 - With `flows.page` set in `.docs-kit.json`, an HTML page of all flows is rebuilt after each write. Never edit it. Another tool changed the `.md` files, or the page has a merge conflict ⇒ run `docs-kit page`.
 - New flow ⇒ the file, a row in `docs/flows/README.md`, and a rule in `.docs-kit.json`:
   `{ "id": "flow-<name>", "code": ["<the screens, routes and jobs of this flow>"], "docs": ["docs/flows/<name>.md"], "level": "warn" }`.

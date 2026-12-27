@@ -174,7 +174,7 @@ Detects drift, applies targeted fixes, and pushes new rules to the innermost-anc
    diagram in that doc in place, or add one for a new main flow
    ([`drift-detection.md`](./rules/drift-detection.md) §4.1).
    **Flow docs:** when the repo has `docs/flows/`, a change to a step,
-   trigger, limit or button also updates that flow's file ([`flows.md`](./rules/flows.md) §5).
+   trigger or button also updates that flow's file ([`flows.md`](./rules/flows.md) §5).
 6. **Apply (or dry-run report).**
 7. **Summarize.** Per-file table of changes plus a list of areas
    intentionally skipped because Claude can infer them.

@@ -1,6 +1,6 @@
 # How each part of vibe-kit works
 
-> Last updated: 2026-12-26
+> Last updated: 2026-12-27
 
 One file per flow, from the user's side: what runs by itself, what a person has to do, what happens next.
 

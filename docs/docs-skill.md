@@ -1,6 +1,6 @@
 # docs: write, update and audit individual docs
 
-> Last updated: 2026-12-26
+> Last updated: 2026-12-27
 
 `/vibe-kit:docs [init|update|readme|audit|refactor|flow <feature>] [--auto|--dry-run]`. With no mode: no CLAUDE.md yet ⇒ `init`, otherwise ⇒ `update`.
 
@@ -12,7 +12,7 @@
 | `audit` | Reviews all docs: drift from code, dead links, redundant sections, contradictions in CLAUDE.md, suggests missing maps / diagrams | **no**, report only |
 | `refactor` | Splits an overly long CLAUDE.md / AGENTS.md: asks about contradictions, flags redundant rules, moves area rules into `.claude/rules/` | yes |
 | `refactor docs [path]` | Slims docs that grew long or mixed: checks each against the current code, shows a keep / fix / move / delete table, waits for your OK | yes |
-| `flow <feature>` | Writes `docs/flows/<name>.md`, or answers "how does it work again" from it: what runs by itself, what you click, what is easy to get wrong. Checked against the code | yes (when writing, or when the page is wrong) |
+| `flow <feature>` | Writes `docs/flows/<name>.md`, or answers "how does it work again" from it: what runs by itself, what you click, what happens next. Checked against the code | yes (when writing, or when the page is wrong) |
 
 ## Rules the skill follows
 

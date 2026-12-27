@@ -14,9 +14,22 @@ import { flowchartSvg, esc } from './lib/mermaid-svg.mjs';
 import { markdown, inline } from './lib/md-html.mjs';
 
 const WORDS = {
-  en: { title: 'How each feature works', find: 'Find a feature', all: 'All features', none: 'No feature matches.', empty: 'No flows written yet.', you: 'You do this', auto: 'Runs by itself', raw: 'This diagram cannot be drawn here. Its source:', fit: 'Fit to width', full: 'Full size', menu: 'Features' },
-  vi: { title: 'Từng tính năng chạy thế nào', find: 'Tìm tính năng', all: 'Tất cả tính năng', none: 'Không có tính năng nào khớp.', empty: 'Chưa có luồng nào.', you: 'Bạn làm', auto: 'Tự chạy', raw: 'Sơ đồ này không vẽ được ở đây. Nguyên văn:', fit: 'Vừa khung', full: 'Cỡ thật', menu: 'Tính năng' },
+  en: { title: 'How each feature works', find: 'Find a feature', all: 'All features', none: 'No feature matches.', empty: 'No flows written yet.', you: 'You do this', auto: 'Runs by itself', raw: 'This diagram cannot be drawn here. Its source:', fit: 'Fit to width', full: 'Full size', menu: 'Features', draw: 'Diagram' },
+  vi: { title: 'Từng tính năng chạy thế nào', find: 'Tìm tính năng', all: 'Tất cả tính năng', none: 'Không có tính năng nào khớp.', empty: 'Chưa có luồng nào.', you: 'Bạn làm', auto: 'Tự chạy', raw: 'Sơ đồ này không vẽ được ở đây. Nguyên văn:', fit: 'Vừa khung', full: 'Cỡ thật', menu: 'Tính năng', draw: 'Sơ đồ' },
 };
+
+/** [{ title, text }]: the part above the first "##", then one entry per "##", leaving fences alone. */
+function sections(body) {
+  const out = [{ title: '', text: '' }];
+  let fence = null;
+  for (const l of body.split('\n')) {
+    const m = l.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (m && (!fence || m.startsWith(fence))) fence = fence ? null : m;
+    const h = !fence && l.match(/^##\s+(.*?)\s*#*\s*$/);
+    if (h) out.push({ title: h[1], text: '' }); else out.at(-1).text += l + '\n';
+  }
+  return out;
+}
 
 const posix = (p) => p.split(path.sep).join('/');
 
@@ -63,8 +76,8 @@ export async function buildPage(root, { dir = 'docs/flows', page = `${dir}/index
   for (const f of order) {
     const text = read(f).replace(/^---\n[\s\S]*?\n---\n/, '');
     const title = (text.match(/^#\s+(.*?)\s*#*\s*$/m) || [])[1] || idOf(f);
-    let date = '';
-    const body = text.replace(/^#\s+.*$/m, '').split('\n').filter((l, i) => { if (i < 12 && !date && isDate(l)) { date = l.replace(/^[>\s_]+|[_\s]+$/g, ''); return false; } return true; }).join('\n');
+    let dated = false; // the date line is for whoever keeps the file, not for its readers
+    const body = text.replace(/^#\s+.*$/m, '').split('\n').filter((l, i) => { if (i < 12 && !dated && isDate(l)) { dated = true; return false; } return true; }).join('\n');
     const fence = async (kind, code) => {
       if (kind !== 'mermaid') return `<pre><code>${esc(code)}</code></pre>`;
       try {
@@ -77,9 +90,14 @@ export async function buildPage(root, { dir = 'docs/flows', page = `${dir}/index
       }
     };
     const href = hrefFrom(f);
-    const html = await markdown(body, { href, fence });
+    const ctx = { href, fence };
+    // The feature is what stands above the first "##"; everything below is folded, and so is a diagram.
+    const [lead, ...rest] = sections(body);
+    let html = (await markdown(lead.text, { href, fence: async (kind, code) => (kind === 'mermaid' ? `<details><summary>${w.draw}</summary>${await fence(kind, code)}</details>` : fence(kind, code)) }))
+      .replace(/<ol(?: start="\d+")?>[\s\S]*?<\/ol>/g, (ol) => ol.replace('<ol', '<ol class="steps"').replace(/<li>(?=<strong>)/g, '<li class="you">'));
+    for (const s of rest) html += `\n<details><summary>${inline(s.title, () => null)}</summary>${await markdown(s.text, ctx)}</details>`;
     const about = listed.get(f) || (body.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(?:[#>|`\-*]|<|\d+\.)/.test(p)) || '').replace(/\s+/g, ' ');
-    flows.push({ id: idOf(f), title: inline(title, () => null), about: inline(about, () => null), date, html });
+    flows.push({ id: idOf(f), title: inline(title, () => null), about: inline(about, () => null), html });
   }
 
   const heading = (readme.match(/^#\s+(.*?)\s*#*\s*$/m) || [])[1] || w.title;
@@ -117,7 +135,6 @@ ${flows.map((f) => `<article id="${f.id}">
 <a class="back" href="#">← ${w.all}</a>
 <h1>${f.title}</h1>
 ${f.html}
-${f.date ? `<p class="date">${esc(f.date)}</p>` : ''}
 </article>`).join('\n')}
 </main>
 <script>${script}</script>
@@ -136,7 +153,7 @@ links.forEach(function(l){if(hit&&decodeURIComponent(l.hash.slice(1))===id)l.set
 d.title=hit?hit.querySelector('h1').textContent+' · '+home.querySelector('h1').textContent:home.querySelector('h1').textContent;
 if(hit)hit.querySelectorAll('figure').forEach(fit);window.scrollTo(0,0)}
 function start(f){var c=f.querySelector('.cv'),n=c.querySelector('.nd'),r=n.getBoundingClientRect(),o=c.getBoundingClientRect();c.scrollLeft+=r.left+r.width/2-o.left-o.width/2;c.scrollTop+=r.top-o.top-12}
-function fit(f){var c=f.querySelector('.cv');if(!c||f.querySelector('button'))return;var part=c.clientWidth/c.scrollWidth;if(part>=.99)return;
+function fit(f){var c=f.querySelector('.cv');if(!c||!c.clientWidth||f.querySelector('button'))return;var part=c.clientWidth/c.scrollWidth;if(part>=.99)return;
 var b=d.createElement('button');b.type='button';f.insertBefore(b,f.firstChild);
 function set(on){f.classList.toggle('fit',on);b.textContent=on?T.full:T.fit;if(!on)start(f)}
 b.onclick=function(){set(!f.classList.contains('fit'))};set(part>=.55)}
@@ -146,7 +163,7 @@ box.oninput=function(){var q=key(box.value).split(/\\s+/).filter(Boolean),n=0;
 d.querySelectorAll('nav li,.list li').forEach(function(li){var t=texts[decodeURIComponent(li.firstElementChild.hash.slice(1))]+' '+key(li.textContent);
 var ok=q.every(function(x){return t.indexOf(x)>=0});li.hidden=!ok;if(ok)n++});
 var none=d.querySelector('.none');if(none)none.hidden=n>0;if(q.length&&location.hash.length>1&&home.hidden)location.hash=''};
-window.addEventListener('hashchange',show);show()})();`;
+d.addEventListener('toggle',function(e){if(e.target.open)e.target.querySelectorAll('figure').forEach(fit)},true);window.addEventListener('hashchange',show);show()})();`;
 
 const CSS = `
 :root{color-scheme:light dark;--bg:#fff;--side:#f6f7f8;--ink:#1c2126;--soft:#5a646e;--line:#dfe3e7;--link:#0b5cad;--you:#fff0d6;--you-line:#c77700;--box:#fff;--box-line:#8a96a1;--ask:#eef4fb;--ask-line:#5b88b5}
@@ -170,7 +187,12 @@ p,ul,ol,blockquote{max-width:74ch}p{margin:0 0 14px}li{margin:5px 0}
 .list{max-width:none;border-top:1px solid var(--line)}.list li{margin:0;border-bottom:1px solid var(--line)}
 .list a{display:block;padding:15px 8px;color:var(--ink);text-decoration:none}.list a:hover{background:var(--side)}
 .list b{display:block;color:var(--link);font-weight:600}.list span{color:var(--soft)}
-.back{display:none}.date{margin-top:44px;color:var(--soft);font-size:14px}
+.back{display:none}
+article>p:first-of-type{font-size:18px;margin-bottom:24px}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 28px}.steps>li{counter-increment:s;position:relative;margin:0 0 8px;padding:11px 16px 11px 54px;border:1px solid transparent;border-radius:9px}
+.steps>li::before{content:counter(s);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--side);color:var(--soft);font-size:14px;font-weight:600;line-height:26px;text-align:center}
+.steps>.you{background:var(--you);border-color:var(--you-line)}.steps>.you::before{background:var(--you-line);color:var(--bg)}
+details{max-width:none;border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{padding:12px 4px;cursor:pointer;color:var(--soft)}details[open]>summary{color:var(--ink);font-weight:600}
 code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--side);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 pre{overflow:auto;padding:14px;background:var(--side);border:1px solid var(--line);border-radius:8px}pre code{padding:0;background:none;overflow-wrap:normal}
 blockquote{margin:0 0 14px;padding:10px 16px;background:var(--side);border-radius:8px}blockquote>:last-child{margin-bottom:0}

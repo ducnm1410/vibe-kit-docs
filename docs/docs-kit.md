@@ -1,6 +1,6 @@
 # docs-kit: set up and maintain the doc set
 
-> Last updated: 2026-12-26
+> Last updated: 2026-12-27
 
 `/vibe-kit:docs-kit [mode] [--tier small|medium|large|full] [--lang <code>] [--no-map] [--no-diagrams] [--ci] [--dry-run]`. With no arguments the skill picks the mode itself. Plain language works too ("set up docs", "are the docs out of date?").
 
@@ -36,11 +36,12 @@
 
 ## The page people read
 
-`docs/flows/index.html` shows the flow docs as one page: a list of features, search, drawn diagrams with the steps a person does in color. It is a single file that opens in any browser, on a phone too, without a network.
+`docs/flows/index.html` shows the flow docs as one page: a list of features, search, and for each feature a short summary and its steps, with the ones a person does in color. It is a single file that opens in any browser, on a phone too, without a network.
 
 - **The `.md` files stay the source.** Never edit the page. In Claude Code it is rebuilt each time a flow doc is written, when `.docs-kit.json` has [`flows.page`](configuration.md#flows).
 - **Anywhere else** (another agent, an edit by hand, a merge conflict in the page): run `/vibe-kit:docs-kit page`, or `node <plugin>/skills/docs-kit/scripts/build-flows.mjs <repo>`. The gate warns when the page is older than its source.
 - **It is committed.** The same source always gives the same bytes, so it changes only when a flow does. Don't want it in git? Add it to `.gitignore`.
+- **Only the feature shows.** Anything under a `##` heading in a flow doc is folded, and so is a diagram; a click opens it.
 - **Diagrams:** Mermaid flowcharts are drawn. Other kinds (sequence, state, ER) and syntax it does not know show as text, and the build says so.
 - GitHub shows an HTML file as code. Open the local file, or host it where your team can reach it. It holds everything the flow docs say, so treat it like them.
 

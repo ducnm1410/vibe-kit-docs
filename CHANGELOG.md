@@ -4,6 +4,12 @@ All notable changes to vibe-kit. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-27
+
+### Changed
+- **A feature page holds only the feature.** A flow doc is now a one- or two-sentence summary and 3–7 steps, with the ones a person does marked. The tables of who does what, states and limits, and "easy to get wrong" are gone from the template; limits, error messages and permissions belong in the developer docs.
+- The HTML page shows the summary and steps, and folds diagrams and anything under a `##` heading. Longer flow docs written before this keep all their content; Claude proposes a short version and rewrites after a yes.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
