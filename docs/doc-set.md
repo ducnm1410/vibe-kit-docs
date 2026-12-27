@@ -21,7 +21,7 @@
 |---|---|---|---|
 | `README.md` | Index of all docs | A doc is added / removed | medium+ |
 | `ARCHITECTURE.md` | **Code** structure: blocks, boundaries, dependencies, permissions, where to change what, rules that always hold, flows that cross blocks | Blocks are added / split / merged; permissions change | medium+ |
-| `flows/` | How each feature works **for its users**: a short summary and 3–7 steps, nothing else. One file per flow, plus `index.html`, the [page people read](docs-kit.md#the-page-people-read) | A step, trigger or button changes; a new flow | medium+ |
+| `flows/` | How each feature works **for its users**: a description, a flow diagram and the steps, nothing else. One file per flow, plus `index.html`, the [page people read](docs-kit.md#the-page-people-read) | A step, trigger or button changes; a new flow | medium+ |
 | `SYSTEM_DESIGN.md` | The system **at runtime**: infrastructure, external services, background jobs, data flows, cache, fault tolerance | Infrastructure, jobs, pipelines or external services change | large (medium if background jobs + backend) |
 | `API.md` | Every request the server accepts: parameters, permissions, responses, errors | A route is added / changed / removed | when there is a backend |
 | `DATA_MODEL.md` | The **current state** of the data: tables, columns, relations, access rights | Tables / columns change | when there is a DB |

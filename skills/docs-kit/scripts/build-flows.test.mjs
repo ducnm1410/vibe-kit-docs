@@ -27,7 +27,7 @@ test('page: features in the order of the index, its questions, links between flo
   assert.deepEqual([flows, warnings], [2, []]);
   assert.ok(html.indexOf('id="refund"') < html.indexOf('id="export"'));
   assert.match(html, /<title>What it does<\/title>/);
-  assert.match(html, /<b>Refund<\/b><span>Who approves\?<\/span>/);
+  assert.match(html, /<b>Refund<\/b><span>Who approves\?<\/span><\/a>/);
   assert.match(html, /<b>Export<\/b><span>Runs nightly\.<\/span>/);
   assert.match(html, /<a href="#export">exports<\/a>/);
   assert.match(html, /<a href="\.\.\/PLAN\.md#x">plan<\/a>/);
@@ -38,10 +38,11 @@ test('page: features in the order of the index, its questions, links between flo
   assert.match((await buildPage(d, { language: 'vi' })).html, /<html lang="vi">[\s\S]*Tìm tính năng[\s\S]*Bạn làm/);
 });
 
-test('page: only the feature is open; what a person does is marked; sections and diagrams are folded', async () => {
+test('page: only the feature is open; diagram and steps side by side, what a person does is marked; sections are folded', async () => {
   const { html } = await buildPage(site({ 'docs/flows/x.md': '# X\n\nIt sorts.\n\n1. AI sorts.\n2. **You click "Add"**: done.\n\n```mermaid\nflowchart TD\n  A --> B\n```\n\n```\n## not a heading\n```\n\n## Limits\n\nTen a day.\n\n1. **Bold** here\n' }));
-  assert.match(html, /<p>It sorts\.<\/p>\n<ol class="steps"><li>AI sorts\.<\/li><li class="you"><strong>You click/);
-  assert.match(html, /<details><summary>Diagram<\/summary><figure>/);
+  assert.match(html, /<div class="intro"><p>It sorts\.<\/p><\/div>\n<div class="flow side"><figure>[\s\S]*<\/figure><ol class="steps"><li>AI sorts\.<\/li><li class="you"><strong>You click/);
+  assert.match(html, /<a href="#x"><svg class="pic"[^>]*><use href="#d1"\/><\/svg><b>X<\/b><span>It sorts\./);
+  assert.match((await buildPage(site({ 'docs/flows/x.md': '```mermaid\nflowchart LR\n A["one long label here"] --> B["two long label here"] --> C["three long label here"] --> D["four long label here"]\n```\n\n1. x\n' }))).html, /<div class="flow"><figure>/);
   assert.match(html, /<pre><code>## not a heading/);
   assert.match(html, /<details><summary>Limits<\/summary><p>Ten a day\.<\/p>\n<ol><li><strong>Bold/);
   assert.doesNotMatch(html, /<details open/);

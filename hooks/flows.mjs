@@ -79,9 +79,9 @@ const RECAP = 'in the language they write in, 3–7 steps, using the words on sc
 export function flowReason({ changed, fresh }, flows) {
   if (!changed.length && !fresh.length) return '';
   const out = [`Flow docs (${flows.dir}/), asked once for this turn's edits:`];
-  for (const c of changed) out.push(`- ${c.doc} describes code you changed (${some(c.code)}). If a step, who does it, what triggers it or a button changed, rewrite that step in place (and the diagram, if it has one). If none did, leave the file alone and say so in one short sentence.`);
+  for (const c of changed) out.push(`- ${c.doc} describes code you changed (${some(c.code)}). If a step, who does it, what triggers it or a button changed, rewrite that step and the diagram in place. If none did, leave the file alone and say so in one short sentence.`);
   if (fresh.length) {
-    out.push(`- new entry point(s) with no flow doc: ${some(fresh)}. If this is a flow with several steps, AI, a background job or an approval, write ${flows.dir}/<name>.md (from ${flows.dir}/_TEMPLATE.md if it exists): only the feature, a one- or two-sentence summary and 3–7 steps, a person's steps starting in bold, list it in ${flows.dir}/README.md, and add a rule to .docs-kit.json: { "id": "flow-<name>", "code": [...], "docs": ["${flows.dir}/<name>.md"], "level": "warn" }. If it is plain create / read / update / delete or an internal helper, say so in one short sentence.`);
+    out.push(`- new entry point(s) with no flow doc: ${some(fresh)}. If this is a flow with several steps, AI, a background job or an approval, write ${flows.dir}/<name>.md (from ${flows.dir}/_TEMPLATE.md if it exists): only the feature, as a description, a Mermaid flowchart and 3–8 steps, a person's steps starting in bold, list it in ${flows.dir}/README.md, and add a rule to .docs-kit.json: { "id": "flow-<name>", "code": [...], "docs": ["${flows.dir}/<name>.md"], "level": "warn" }. If it is plain create / read / update / delete or an internal helper, say so in one short sentence.`);
   }
   out.push(`- if you write or change a flow doc, tell the user how it works now, ${RECAP}. Link the file.`);
   return out.join('\n');
@@ -93,7 +93,7 @@ export function recapNote(sessionId, flows, doc) {
   const state = readState(sessionId);
   if (state.recapped.includes(doc)) return null;
   writeState(sessionId, { ...state, recapped: [...state.recapped, doc] });
-  return `[vibe-kit] ${doc} is a flow doc. It holds only the feature: a short summary and 3–7 steps, no limits, error messages, permissions or file names. Check the steps against the code. In your final message, tell the user how the flow works now, ${RECAP}. If you changed an existing flow, say what is different. Link the file${flows.page ? ` and ${flows.page} (the page people read; it was rebuilt just now, never edit it)` : ''}.`;
+  return `[vibe-kit] ${doc} is a flow doc. It holds only the feature: a description, a flowchart and 3–8 steps, no lists of limits, error messages, permissions or file names. Check the steps against the code. In your final message, tell the user how the flow works now, ${RECAP}. If you changed an existing flow, say what is different. Link the file${flows.page ? ` and ${flows.page} (the page people read; it was rebuilt just now, never edit it)` : ''}.`;
 }
 
 /** Rebuild the HTML page after a write to a flow doc or their index. Returns a note when something needs looking at. */

@@ -213,6 +213,7 @@ export async function flowchartSvg(src, { id = 'd', title = '' } = {}) {
     body.push(`${outline(n.shape, p.x, p.y, p.w, p.h)} class="nd ${n.shape}"${style ? ` style="${esc(style)}"` : ''}/>${textAt(n.lines, p.x + p.w / 2, p.y + p.h / 2 + (n.shape === 'store' ? 4 : 0), LINE, `nt ${n.shape}`)}`);
   }
   const w = Math.ceil(out.width), h = Math.ceil(out.height);
-  return { width: w, height: h, person: g.nodes.some((n) => n.shape === 'person'),
-    svg: `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(title)}"><defs><marker id="${id}-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>${body.join('')}${labels.join('')}</svg>` };
+  const first = at.get(`n:${g.nodes[0].id}`);
+  return { width: w, height: h, top: first.x + first.w / 2, person: g.nodes.some((n) => n.shape === 'person'),
+    svg: `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(title)}"><defs><marker id="${id}-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><g id="${id}">${body.join('')}${labels.join('')}</g></svg>` };
 }

@@ -80,7 +80,7 @@ Templates in `templates/` mirror their destination paths. Their headings are the
 - **README** — the first sentence answers "what is it, for whom"; quick start actually runs (commands from the manifest); the env-var table comes from `.env.example` / code reading `process.env`.
 - **CLAUDE.md** — ≤ 200 lines; fill the handoff block with the first session (today: "docs bootstrapped with vibe-kit"); real commands; keep only the docs-map rows for files you created. Existing CLAUDE.md ⇒ add only the missing sections (handoff block, docs workflow, docs map) — don't rewrite it.
 - **ARCHITECTURE** — real modules (real folders), boundaries visible in imports, permissions visible in code, where to change what, rules that always hold, only the flows that cross modules. Many modules ⇒ an overview plus files for the complex ones (`doc-types.md`, "Size follows the system").
-- **flows/** — one file per approved flow, following [`../docs/rules/flows.md`](../docs/rules/flows.md): from the user's side, words copied from the screens, triggers read in the code; only the feature, a summary and 3–7 steps. Copy `_TEMPLATE.md` into the repo too (translated). Then build the page (mode `page`).
+- **flows/** — one file per approved flow, following [`../docs/rules/flows.md`](../docs/rules/flows.md): from the user's side, words copied from the screens, triggers read in the code; only the feature: a description, a flowchart and 3–8 steps. Copy `_TEMPLATE.md` into the repo too (translated). Then build the page (mode `page`).
 - **API** — every route, one table row each (the code map lists them; otherwise grep the framework's route definitions); a block with an example only where parameters or errors need explaining. Check the row count against the code, but write no route totals: they go stale. The repo has an OpenAPI file ⇒ link it and write only the conventions.
 - **DATA_MODEL / DATABASE_CHANGES** — from migration / schema files; one ledger row per migration, status "unknown whether applied" when you can't verify.
 - **SYSTEM_DESIGN / RUNBOOK** — from deploy config, cron, CI workflows, clients of external services.
@@ -126,7 +126,7 @@ Draw diagrams as **Mermaid blocks inside the docs** (a `flowchart` of the module
 
 ## page
 
-`node ${CLAUDE_SKILL_DIR}/scripts/build-flows.mjs <root>` builds one HTML page from the flow docs: a list of features, search, and each feature's summary and steps (the rest of a flow doc is folded), in one file that opens in any browser without a network. Give the user its path and offer to open it.
+`node ${CLAUDE_SKILL_DIR}/scripts/build-flows.mjs <root>` builds one HTML page from the flow docs: a front page of features, search, and each feature's description, drawn flow and steps (anything under a `##` is folded), in one file that opens in any browser without a network. Give the user its path and offer to open it.
 - `flows.page` missing in `.docs-kit.json` ⇒ add `"page": "docs/flows/index.html"`, so the hooks keep it current, and refresh the repo's gate (`install-gate`): an older copy does not know the page.
 - The page is committed with the docs. The same source always gives the same page; `--check` exits 1 when it is behind.
 - `a diagram is shown as text` ⇒ the page draws flowcharts only: fix the syntax, or redraw it as a flowchart if that loses nothing.
